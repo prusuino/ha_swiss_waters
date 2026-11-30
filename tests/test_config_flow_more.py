@@ -185,25 +185,33 @@ async def test_setup_goes_on_when_the_dashboard_file_cannot_be_served(hass: Home
 async def test_frontend_registration_is_retried_after_a_failure(hass: HomeAssistant) -> None:
     from custom_components.swiss_waters import frontend
 
-    class _Http:
-        def __init__(self):
-            self.calls = 0
-            self.fail = True
-
-        async def async_register_static_paths(self, paths):
-            self.calls += 1
-            if self.fail:
-                raise RuntimeError("busy")
-
-    hass.http = _Http()
-    try:
+    with patch(
+        "custom_components.swiss_waters.frontend.async_serve_files", side_effect=[RuntimeError("busy"), None]
+    ) as serve:
+        try:
+            await frontend.async_serve_frontend(hass)
+        except RuntimeError:
+            pass
         await frontend.async_serve_frontend(hass)
-    except RuntimeError:
-        pass
-    hass.http.fail = False
+        await frontend.async_serve_frontend(hass)  # served: nothing more to do
+    assert serve.call_count == 2
+
+
+async def test_the_dashboard_file_is_checked_on_every_page_load(hass: HomeAssistant, hass_client_no_auth) -> None:
+    from homeassistant.setup import async_setup_component
+
+    from custom_components.swiss_waters import frontend
+
+    assert await async_setup_component(hass, "http", {})
     await frontend.async_serve_frontend(hass)
-    await frontend.async_serve_frontend(hass)  # served: nothing more to do
-    assert hass.http.calls == 2
+    client = await hass_client_no_auth()
+
+    assert frontend.STRATEGY_URL == "/swiss_waters_files/swiss-waters-dashboard.js"
+    response = await client.get(frontend.STRATEGY_URL)
+    assert response.status == 200
+    assert response.headers["Cache-Control"] == "no-cache"
+    assert "swiss-waters" in await response.text()
+    assert (await client.get("/swiss_waters_files/other.js")).status == 404
 
 
 def test_strings_fall_back_to_english(hass: HomeAssistant) -> None:
