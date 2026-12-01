@@ -46,16 +46,17 @@ from .trend import TRENDS, station_trend
 # The coordinator fetches the data; entities never call the services themselves.
 PARALLEL_UPDATES = 0
 
-# (data_key, name_key, device_class, state_class, unit, icon, precision)
+# (data_key, translation_key, device_class, state_class, unit, precision)
+# The icons are in icons.json, by translation key.
 _MEASURES = [
-    ("temperature", "sensor_temperature", SensorDeviceClass.TEMPERATURE,
-     SensorStateClass.MEASUREMENT, UnitOfTemperature.CELSIUS, "mdi:coolant-temperature", 1),
-    ("water_level", "sensor_water_level", None,
-     SensorStateClass.MEASUREMENT, "m", "mdi:waves-arrow-up", 2),
-    ("discharge", "sensor_discharge", None,
-     SensorStateClass.MEASUREMENT, "m³/s", "mdi:water-pump", 1),
-    ("danger_level", "sensor_danger_level", None,
-     None, None, "mdi:home-flood", 0),
+    ("temperature", "temperature", SensorDeviceClass.TEMPERATURE,
+     SensorStateClass.MEASUREMENT, UnitOfTemperature.CELSIUS, 1),
+    ("water_level", "water_level", None,
+     SensorStateClass.MEASUREMENT, "m", 2),
+    ("discharge", "discharge", None,
+     SensorStateClass.MEASUREMENT, "m³/s", 1),
+    ("danger_level", "danger_level", None,
+     None, None, 0),
 ]
 
 
@@ -130,7 +131,8 @@ async def async_setup_entry(
 
 
 class SwissWatersSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEntity):
-    # Entity name holds only the measure ("Water temperature"); Home Assistant
+    # The entity name holds only the measure ("Water temperature") and comes
+    # from the translation files (entity.sensor.<key>.name); Home Assistant
     # prepends the station device name ("Aare – Murgenthal") automatically.
     _attr_has_entity_name = True
     _attr_attribution = ATTRIBUTION
@@ -142,18 +144,17 @@ class SwissWatersSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEntity)
         entry: ConfigEntry,
         station: dict,
         data_key: str,
-        name_key: str,
+        translation_key: str,
         device_class,
         state_class,
         unit,
-        icon: str,
         precision: int,
     ) -> None:
         super().__init__(coordinator)
         self._hass_ref = hass
         self._station_id = station["station_id"]
         self._data_key = data_key
-        self._attr_name = t(name_key, hass)
+        self._attr_translation_key = translation_key
         self._attr_unique_id = f"{entry.entry_id}_{self._station_id}_{data_key}"
         self.entity_id = (
             f"sensor.swiss_waters_{self._station_id}_{data_key}_{entry_suffix(entry)}"
@@ -162,7 +163,6 @@ class SwissWatersSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEntity)
         self._attr_device_class = device_class
         self._attr_state_class = state_class
         self._attr_native_unit_of_measurement = unit
-        self._attr_icon = icon
         self._attr_suggested_display_precision = precision
 
     def _station(self) -> dict:
@@ -211,12 +211,12 @@ class SwissWatersTrendSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEn
     _attr_attribution = ATTRIBUTION
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_options = TRENDS
+    _attr_translation_key = "trend"
 
     def __init__(self, hass: HomeAssistant, coordinator: SwissWatersCoordinator, entry: ConfigEntry, station: dict) -> None:
         super().__init__(coordinator)
         self._hass_ref = hass
         self._station_id = station["station_id"]
-        self._attr_name = t("sensor_trend", hass)
         self._attr_unique_id = f"{entry.entry_id}_{self._station_id}_trend"
         self.entity_id = f"sensor.swiss_waters_{self._station_id}_trend_{entry_suffix(entry)}"
         self._attr_device_info = station_device_info(hass, entry, station)
@@ -232,10 +232,6 @@ class SwissWatersTrendSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEn
     @property
     def native_value(self):
         return station_trend(self._station())[0]
-
-    @property
-    def icon(self) -> str:
-        return {"rising": "mdi:trending-up", "falling": "mdi:trending-down"}.get(self.native_value, "mdi:trending-neutral")
 
     @property
     def extra_state_attributes(self):
@@ -266,14 +262,13 @@ class SwissBathingQualitySensor(CoordinatorEntity, SensorEntity):
 
     _attr_has_entity_name = True
     _attr_attribution = BATHING_ATTRIBUTION
-    _attr_icon = "mdi:swim"
     _attr_device_class = SensorDeviceClass.ENUM
+    _attr_translation_key = "bathing_quality"
 
     def __init__(self, hass: HomeAssistant, coordinator, entry: ConfigEntry, site: dict) -> None:
         super().__init__(coordinator)
         self._hass_ref = hass
         self._site_id = site["site_id"]
-        self._attr_name = t("sensor_bathing_quality", hass)
         self._attr_unique_id = f"{entry.entry_id}_{self._site_id}_quality"
         self.entity_id = (
             f"sensor.swiss_waters_bathing_{slugify(self._site_id)}_quality_{entry_suffix(entry)}"
@@ -323,16 +318,15 @@ class SwissBathingTemperatureSensor(CoordinatorEntity, SensorEntity):
 
     _attr_has_entity_name = True
     _attr_attribution = BATHING_ATTRIBUTION
-    _attr_icon = "mdi:pool-thermometer"
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_suggested_display_precision = 1
+    _attr_translation_key = "bathing_temperature"
 
     def __init__(self, hass: HomeAssistant, coordinator, entry: ConfigEntry, site: dict) -> None:
         super().__init__(coordinator)
         self._site_id = site["site_id"]
-        self._attr_name = t("sensor_bathing_temperature", hass)
         self._attr_unique_id = f"{entry.entry_id}_{self._site_id}_water_temperature"
         self.entity_id = (
             f"sensor.swiss_waters_bathing_{slugify(self._site_id)}_temperature_{entry_suffix(entry)}"
@@ -373,14 +367,13 @@ class SwissBathingSampleDateSensor(CoordinatorEntity, SensorEntity):
 
     _attr_has_entity_name = True
     _attr_attribution = BATHING_ATTRIBUTION
-    _attr_icon = "mdi:calendar-clock"
     _attr_device_class = SensorDeviceClass.DATE
+    _attr_translation_key = "bathing_last_sample"
 
     def __init__(self, hass: HomeAssistant, coordinator, entry: ConfigEntry, site: dict) -> None:
         super().__init__(coordinator)
         self._hass_ref = hass
         self._site_id = site["site_id"]
-        self._attr_name = t("sensor_bathing_last_sample", hass)
         self._attr_unique_id = f"{entry.entry_id}_{self._site_id}_last_sample"
         self.entity_id = (
             f"sensor.swiss_waters_bathing_{slugify(self._site_id)}_last_sample_{entry_suffix(entry)}"

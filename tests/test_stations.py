@@ -71,7 +71,7 @@ async def test_trend_sensor_follows_the_readings(hass: HomeAssistant, source: So
     trend_id = sensor_id(hass, entry, "2135", "trend")
     trend = hass.states.get(trend_id)
     assert trend.state == "unknown" and trend.attributes["trend_text"] is None
-    assert trend.attributes["icon"] == "mdi:trending-neutral" and trend.attributes["options"] == ["rising", "steady", "falling"]
+    assert "icon" not in trend.attributes and trend.attributes["options"] == ["rising", "steady", "falling"]
 
     source.stations = {"2135": station(measurement_time=stamp(10, now), water_level=502.30, discharge=101.0, temperature=10.0)}
     await refresh(hass, entry)
@@ -79,13 +79,11 @@ async def test_trend_sensor_follows_the_readings(hass: HomeAssistant, source: So
     assert trend.state == "rising" and trend.attributes["trend_text"] == "Steigend"
     assert trend.attributes["based_on"] == "water_level" and trend.attributes["change_per_hour"] == 0.3
     assert trend.attributes["discharge"] == "steady" and trend.attributes["temperature"] == "steady"
-    assert trend.attributes["icon"] == "mdi:trending-up"
     level = hass.states.get(sensor_id(hass, entry, "2135", "water_level"))
     assert level.attributes["trend"] == "rising" and level.attributes["change_per_hour"] == 0.3
 
     source.stations = {"2135": station(measurement_time=stamp(0, now + timedelta(minutes=50)), water_level=501.90, discharge=101.0, temperature=10.0)}
     await refresh(hass, entry)
-    assert hass.states.get(trend_id).attributes["icon"] == "mdi:trending-down"
     assert hass.states.get(trend_id).state == "falling"
 
 

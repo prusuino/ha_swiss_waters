@@ -216,7 +216,7 @@ async def test_the_dashboard_file_is_checked_on_every_page_load(hass: HomeAssist
 
 def test_strings_fall_back_to_english(hass: HomeAssistant) -> None:
     hass.config.language = "rm"
-    assert t("sensor_trend", hass) == "Trend"
+    assert t("trend_steady", hass) == "Steady"
     assert t("no_such_key", hass) == "no_such_key"
     assert bathing_quality_text("good", hass) == "Good"
     assert bathing_quality_text("odd", hass) == "odd" and bathing_quality_text(None, hass) is None

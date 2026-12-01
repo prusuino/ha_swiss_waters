@@ -190,5 +190,47 @@
       "title": "Swiss Waters: zona di balneazione preferita non più elencata",
       "description": "L'elenco delle zone di balneazione dell'UFAM non contiene più la zona preferita {site}. I suoi sensori restano non disponibili. Scegli un'altra zona con «Riconfigura» nel menu della voce, oppure rimuovi la voce; questo avviso scompare appena la zona è di nuovo elencata."
     }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Temperatura dell'acqua"
+      },
+      "water_level": {
+        "name": "Livello dell'acqua"
+      },
+      "discharge": {
+        "name": "Portata"
+      },
+      "danger_level": {
+        "name": "Livello di pericolo di piena"
+      },
+      "trend": {
+        "name": "Tendenza"
+      },
+      "bathing_quality": {
+        "name": "Qualità dell'acqua di balneazione (valutazione stagionale)"
+      },
+      "bathing_last_sample": {
+        "name": "Ultimo campionamento"
+      },
+      "bathing_temperature": {
+        "name": "Temperatura dell'acqua di balneazione"
+      }
+    }
+  },
+  "exceptions": {
+    "stations_unreachable": {
+      "message": "I dati idrologici dell'UFAM non sono raggiungibili: {error}"
+    },
+    "stations_unreadable": {
+      "message": "Non è stato possibile leggere i dati idrologici dell'UFAM: {error}"
+    },
+    "bathing_unreachable": {
+      "message": "I dati dell'UFAM sulle acque di balneazione non sono raggiungibili: {error}"
+    },
+    "bathing_unreadable": {
+      "message": "Non è stato possibile leggere i dati dell'UFAM sulle acque di balneazione: {error}"
+    }
   }
 }

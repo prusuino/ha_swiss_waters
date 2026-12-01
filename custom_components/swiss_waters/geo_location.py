@@ -81,7 +81,9 @@ class SwissWatersStationEvent(GeolocationEvent):
     # instead of a localized prefix. Existing markers keep their id.
     _attr_has_entity_name = True
     _attr_name = None
-    _attr_icon = "mdi:waves"
+    # Only for the icon (icons.json); the explicit None above still wins
+    # over the translation key for the name.
+    _attr_translation_key = "station"
     # Hidden from Home Assistant's auto-generated default dashboard map (which
     # otherwise draws every geo_location entity in the system) — still shown
     # on a map card that references them by source, which does not go through

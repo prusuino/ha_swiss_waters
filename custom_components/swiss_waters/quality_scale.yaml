@@ -72,12 +72,18 @@ rules:
     comment: Stations entering a radius get their entities on the next refresh; stations leaving it are removed on reconfigure.
   entity-category: done
   entity-device-class: done
-  entity-disabled-by-default: todo
+  entity-disabled-by-default:
+    status: done
+    comment: Every entity is a primary value (the measures of a station, its trend, the quality class of a bathing site and the date behind it); there are no diagnostic or secondary entities to disable. The map markers are hidden from the default dashboard, not disabled.
   entity-translations:
-    status: todo
-    comment: Entity names come from the integration's own localization helper, not from translation keys.
-  exception-translations: todo
-  icon-translations: done
+    status: done
+    comment: Every sensor has a translation key; the names are in strings.json and the four language files. A map marker has no name of its own and carries its device name.
+  exception-translations:
+    status: done
+    comment: The four UpdateFailed of the two coordinators carry a translation key and the cause as placeholder.
+  icon-translations:
+    status: done
+    comment: All icons are in icons.json - the sensors by translation key, the trend by state, the map marker (translation key for the icon only, it has no name of its own), the triggers and the conditions.
   reconfiguration-flow: done
   repair-issues: done
   stale-devices: done

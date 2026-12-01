@@ -52,6 +52,16 @@ _LOGGER = logging.getLogger(__name__)
 _TRANSPORT_ERRORS = (aiohttp.ClientError, TimeoutError)
 _PARSE_ERRORS = (KeyError, TypeError, ValueError)
 
+
+def _failed(key: str, message: str, err: Exception) -> UpdateFailed:
+    """A failed refresh: the plain message for the log, the key for the translated one."""
+    return UpdateFailed(
+        f"{message}: {err}",
+        translation_domain=DOMAIN,
+        translation_key=key,
+        translation_placeholders={"error": str(err)},
+    )
+
 _SPARQL = f"""
 PREFIX schema: <http://schema.org/>
 PREFIX geo: <http://www.opengis.net/ont/geosparql#>
@@ -237,10 +247,10 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict]):
             )
         except _TRANSPORT_ERRORS as err:
             self.issues.failure("unreachable", {"host": "lindas.admin.ch"})
-            raise UpdateFailed(f"FOEN hydrological data unreachable: {err}") from err
+            raise _failed("stations_unreachable", "FOEN hydrological data unreachable", err) from err
         except _PARSE_ERRORS as err:
             self.issues.failure("unreachable", {"host": "lindas.admin.ch"})
-            raise UpdateFailed(f"FOEN hydrological data unreadable: {err}") from err
+            raise _failed("stations_unreadable", "FOEN hydrological data unreadable", err) from err
         self.issues.clear("unreachable")
         # A favorite that the FOEN no longer lists (decommissioned or
         # renumbered) cannot recover on its own: say so under Repairs.
@@ -322,10 +332,10 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
             temperatures = await async_fetch_temperatures(self.hass)
         except _TRANSPORT_ERRORS as err:
             self.issues.failure("unreachable", {"host": "environment.ld.admin.ch"})
-            raise UpdateFailed(f"FOEN bathing water data unreachable: {err}") from err
+            raise _failed("bathing_unreachable", "FOEN bathing water data unreachable", err) from err
         except _PARSE_ERRORS as err:
             self.issues.failure("unreachable", {"host": "environment.ld.admin.ch"})
-            raise UpdateFailed(f"FOEN bathing water data unreadable: {err}") from err
+            raise _failed("bathing_unreadable", "FOEN bathing water data unreadable", err) from err
         self.issues.clear("unreachable")
         # A favorite site that is no longer in the FOEN list (the lake
         # stations are fixed and never missing from the list itself).

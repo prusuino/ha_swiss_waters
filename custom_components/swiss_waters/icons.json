@@ -1,4 +1,42 @@
 {
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "default": "mdi:coolant-temperature"
+      },
+      "water_level": {
+        "default": "mdi:waves-arrow-up"
+      },
+      "discharge": {
+        "default": "mdi:water-pump"
+      },
+      "danger_level": {
+        "default": "mdi:home-flood"
+      },
+      "trend": {
+        "default": "mdi:trending-neutral",
+        "state": {
+          "rising": "mdi:trending-up",
+          "steady": "mdi:trending-neutral",
+          "falling": "mdi:trending-down"
+        }
+      },
+      "bathing_quality": {
+        "default": "mdi:swim"
+      },
+      "bathing_last_sample": {
+        "default": "mdi:calendar-clock"
+      },
+      "bathing_temperature": {
+        "default": "mdi:pool-thermometer"
+      }
+    },
+    "geo_location": {
+      "station": {
+        "default": "mdi:waves"
+      }
+    }
+  },
   "triggers": {
     "flood_danger_level_reached": {
       "trigger": "mdi:home-flood"

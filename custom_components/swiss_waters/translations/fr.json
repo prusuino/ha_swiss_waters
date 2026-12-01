@@ -190,5 +190,47 @@
       "title": "Swiss Waters : site de baignade favori plus répertorié",
       "description": "La liste des sites de baignade de l'OFEV ne contient plus le site favori {site}. Ses capteurs restent indisponibles. Choisis un autre site via « Reconfigurer » dans le menu de l'entrée, ou supprime l'entrée ; cet avis disparaît dès que le site est de nouveau répertorié."
     }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Température de l'eau"
+      },
+      "water_level": {
+        "name": "Niveau d'eau"
+      },
+      "discharge": {
+        "name": "Débit"
+      },
+      "danger_level": {
+        "name": "Niveau de danger de crue"
+      },
+      "trend": {
+        "name": "Tendance"
+      },
+      "bathing_quality": {
+        "name": "Qualité de l'eau de baignade (évaluation saisonnière)"
+      },
+      "bathing_last_sample": {
+        "name": "Dernier prélèvement"
+      },
+      "bathing_temperature": {
+        "name": "Température de l'eau de baignade"
+      }
+    }
+  },
+  "exceptions": {
+    "stations_unreachable": {
+      "message": "Les données hydrologiques de l'OFEV sont inaccessibles : {error}"
+    },
+    "stations_unreadable": {
+      "message": "Les données hydrologiques de l'OFEV n'ont pas pu être lues : {error}"
+    },
+    "bathing_unreachable": {
+      "message": "Les données de l'OFEV sur les eaux de baignade sont inaccessibles : {error}"
+    },
+    "bathing_unreadable": {
+      "message": "Les données de l'OFEV sur les eaux de baignade n'ont pas pu être lues : {error}"
+    }
   }
 }

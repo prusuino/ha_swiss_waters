@@ -190,5 +190,47 @@
       "title": "Swiss Waters: favorite bathing site no longer listed",
       "description": "The FOEN list of bathing sites no longer contains the favorite site {site}. Its sensors stay unavailable. Pick another site with Reconfigure in the entry's menu, or remove the entry; this notice disappears when the site is listed again."
     }
+  },
+  "entity": {
+    "sensor": {
+      "temperature": {
+        "name": "Water temperature"
+      },
+      "water_level": {
+        "name": "Water level"
+      },
+      "discharge": {
+        "name": "Discharge"
+      },
+      "danger_level": {
+        "name": "Flood danger level"
+      },
+      "trend": {
+        "name": "Trend"
+      },
+      "bathing_quality": {
+        "name": "Bathing water quality (seasonal assessment)"
+      },
+      "bathing_last_sample": {
+        "name": "Last sampling"
+      },
+      "bathing_temperature": {
+        "name": "Bathing water temperature"
+      }
+    }
+  },
+  "exceptions": {
+    "stations_unreachable": {
+      "message": "The FOEN hydrological data could not be reached: {error}"
+    },
+    "stations_unreadable": {
+      "message": "The FOEN hydrological data could not be read: {error}"
+    },
+    "bathing_unreachable": {
+      "message": "The FOEN bathing water data could not be reached: {error}"
+    },
+    "bathing_unreadable": {
+      "message": "The FOEN bathing water data could not be read: {error}"
+    }
   }
 }

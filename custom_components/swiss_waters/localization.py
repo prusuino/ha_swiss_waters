@@ -1,11 +1,13 @@
-"""Runtime string localization (entity names, device info, danger-level scale).
+"""Runtime string localization (entry titles, device info, the danger-level
+scale and the label attributes).
 
-Home Assistant's built-in translation system (strings.json / translations/*.json)
-only covers config/options flow text. Entity names, device info and the
-danger-level scale are set directly by this
-integration's Python code and are not covered by that mechanism, so we do our
-own minimal lookup here, keyed by hass.config.language. Falls back to English
-for any language we don't have strings for.
+The entity names and the messages of a failed update live in Home Assistant's
+translation files (strings.json / translations/*.json). What this integration
+sets from its own Python code — entry titles, the device manufacturer and
+model, the danger-level scale and the text attributes of the sensors — is not
+covered by that mechanism, so we do our own minimal lookup here, keyed by
+hass.config.language. Falls back to English for any language we don't have
+strings for.
 """
 from __future__ import annotations
 
@@ -44,56 +46,14 @@ STRINGS: dict[str, dict[str, str]] = {
         "fr": "Station de mesure hydrologique",
         "it": "Stazione di misurazione idrologica",
     },
-    "sensor_temperature": {
-        "de": "Wassertemperatur",
-        "en": "Water temperature",
-        "fr": "Température de l'eau",
-        "it": "Temperatura dell'acqua",
-    },
-    "sensor_water_level": {
-        "de": "Pegelstand",
-        "en": "Water level",
-        "fr": "Niveau d'eau",
-        "it": "Livello dell'acqua",
-    },
-    "sensor_discharge": {
-        "de": "Abfluss",
-        "en": "Discharge",
-        "fr": "Débit",
-        "it": "Portata",
-    },
-    "sensor_trend": {
-        "de": "Tendenz",
-        "en": "Trend",
-        "fr": "Tendance",
-        "it": "Tendenza",
-    },
     "trend_rising": {"de": "Steigend", "en": "Rising", "fr": "En hausse", "it": "In aumento"},
     "trend_steady": {"de": "Gleichbleibend", "en": "Steady", "fr": "Stable", "it": "Stabile"},
     "trend_falling": {"de": "Fallend", "en": "Falling", "fr": "En baisse", "it": "In diminuzione"},
-    "sensor_danger_level": {
-        "de": "Hochwasser-Gefahrenstufe",
-        "en": "Flood danger level",
-        "fr": "Niveau de danger de crue",
-        "it": "Livello di pericolo di piena",
-    },
     "bathing_model": {
         "de": "Badestelle",
         "en": "Bathing site",
         "fr": "Site de baignade",
         "it": "Zona di balneazione",
-    },
-    "sensor_bathing_quality": {
-        "de": "Badewasserqualität (Saisonbeurteilung)",
-        "en": "Bathing water quality (seasonal assessment)",
-        "fr": "Qualité de l'eau de baignade (évaluation saisonnière)",
-        "it": "Qualità dell'acqua di balneazione (valutazione stagionale)",
-    },
-    "sensor_bathing_last_sample": {
-        "de": "Letzte Probenahme",
-        "en": "Last sampling",
-        "fr": "Dernier prélèvement",
-        "it": "Ultimo campionamento",
     },
     "bathing_not_live": {
         "de": (
@@ -112,12 +72,6 @@ STRINGS: dict[str, dict[str, str]] = {
             "Non è una misura in tempo reale: valutazione ufficiale dai campioni "
             "cantonali (direttiva UE, periodo di valutazione fino al {date})"
         ),
-    },
-    "sensor_bathing_temperature": {
-        "de": "Badewassertemperatur",
-        "en": "Bathing water temperature",
-        "fr": "Température de l'eau de baignade",
-        "it": "Temperatura dell'acqua di balneazione",
     },
     "mode_bathing_radius": {
         "de": "Badestellen im Umkreis",
