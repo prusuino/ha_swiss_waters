@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.10.0 — 2026-12-01
 
 - **Quality scale: Gold.** The integration now meets the Gold rules of the Home Assistant integration quality scale (before: Silver). The sensor names moved from the integration's own table to Home Assistant's translation files, the icons of the sensors and the map markers moved to `icons.json`, and the messages of a failed update (the FOEN station data or the bathing water data unreachable or unreadable) are translated into German, English, French and Italian.
 - **What you notice: nothing has to be changed.** The names read as before, with the station or bathing site in front — *Aare – Bern, Schönau Water temperature* — and are still shown in your Home Assistant language. Entity ids, values and history stay as they are, and a name you set yourself is kept. The icons look the same too, but Home Assistant now takes them from the integration's icon file, so the sensors and map markers no longer carry an `icon` attribute; a template or card that read `state_attr(…, 'icon')` gets nothing there any more. All other attributes are unchanged. No entity is disabled by default: every sensor is a value people set the integration up for.
