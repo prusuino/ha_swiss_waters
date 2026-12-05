@@ -40,10 +40,10 @@ SOURCE = "swiss_waters"
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    from . import is_bathing_entry
+    from . import is_bathing_entry, is_lake_entry
 
-    if is_bathing_entry(entry):
-        # Bathing sites are stationary devices without map markers for now.
+    if is_bathing_entry(entry) or is_lake_entry(entry):
+        # Bathing sites and lakes are devices without map markers for now.
         return
 
     coordinator: SwissWatersCoordinator = entry.runtime_data

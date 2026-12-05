@@ -29,6 +29,18 @@
       },
       "bathing_temperature": {
         "default": "mdi:pool-thermometer"
+      },
+      "lake_temperature": {
+        "default": "mdi:thermometer-water"
+      },
+      "lake_temperature_tomorrow": {
+        "default": "mdi:thermometer-water"
+      },
+      "lake_ice": {
+        "default": "mdi:snowflake"
+      },
+      "lake_thermocline": {
+        "default": "mdi:arrow-collapse-down"
       }
     },
     "geo_location": {

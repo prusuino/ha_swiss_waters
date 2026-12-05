@@ -347,6 +347,7 @@ const SW_STRINGS = {
     map: "Map",
     stations: "Stations",
     bathing: "Bathing sites",
+    lakes: "Lakes (calculated)",
     nothing_to_show:
       "### Nothing to show yet\n\nSwiss Waters is set up, but none of its stations or bathing sites has a visible sensor. Check the integration's devices under **Settings → Devices & services**.",
     not_configured:
@@ -356,6 +357,7 @@ const SW_STRINGS = {
     map: "Karte",
     stations: "Messstationen",
     bathing: "Badestellen",
+    lakes: "Seen (berechnet)",
     nothing_to_show:
       "### Noch nichts anzuzeigen\n\nSwiss Waters ist eingerichtet, aber keine Messstation und keine Badestelle hat einen sichtbaren Sensor. Prüfe die Geräte der Integration unter **Einstellungen → Geräte & Dienste**.",
     not_configured:
@@ -365,6 +367,7 @@ const SW_STRINGS = {
     map: "Carte",
     stations: "Stations de mesure",
     bathing: "Sites de baignade",
+    lakes: "Lacs (calculé)",
     nothing_to_show:
       "### Rien à afficher pour l'instant\n\nSwiss Waters est configuré, mais aucune station de mesure ni aucun site de baignade n'a de capteur visible. Vérifiez les appareils de l'intégration sous **Paramètres → Appareils et services**.",
     not_configured:
@@ -374,6 +377,7 @@ const SW_STRINGS = {
     map: "Mappa",
     stations: "Stazioni di misurazione",
     bathing: "Zone di balneazione",
+    lakes: "Laghi (calcolato)",
     nothing_to_show:
       "### Ancora niente da mostrare\n\nSwiss Waters è configurato, ma nessuna stazione di misurazione e nessuna zona di balneazione ha un sensore visibile. Controlla i dispositivi dell'integrazione in **Impostazioni → Dispositivi e servizi**.",
     not_configured:
@@ -385,10 +389,15 @@ const SW_STRINGS = {
  * station's sensors are `<entry_id>_<station_id>_<measure>`, a bathing
  * site's `<entry_id>_<site_id>_<measure>`; the measure decides which view a
  * device belongs to. "water_temperature" is listed before "temperature" on
- * purpose: it ends with the same characters, and the first match wins.
+ * purpose: it ends with the same characters, and the first match wins —
+ * and so are the measures of the lake model ("lake_temperature").
  * (The geo_location markers use `swiss_waters_<entry_id>_<station_id>` and
  * are excluded by their entity_id before this lookup runs.) */
 const SW_MEASURES = [
+  ["lake", "lake_temperature"],
+  ["lake", "lake_temperature_tomorrow"],
+  ["lake", "lake_ice"],
+  ["lake", "lake_thermocline"],
   ["bathing", "water_temperature"],
   ["bathing", "quality"],
   ["bathing", "last_sample"],
@@ -442,6 +451,9 @@ defineDashboardStrategy("swiss-waters", {
     // suffixes, so a user-renamed entity_id keeps working.
     const stationSections = [];
     const bathingSections = [];
+    const lakeSections = [];
+    const sectionsOf = { station: stationSections, bathing: bathingSections, lake: lakeSections };
+    const iconOf = { station: "mdi:waves", bathing: "mdi:swim", lake: "mdi:waves-arrow-right" };
     const groups = groupByDevice(
       entities.filter((e) => !e.hidden_by && !e.entity_id.startsWith("geo_location.")),
       devices
@@ -463,10 +475,10 @@ defineDashboardStrategy("swiss-waters", {
       const kind = items[0].kind;
       if (!kind) continue;
       const cards = [
-        heading(deviceName(group.device), kind === "bathing" ? "mdi:swim" : "mdi:waves"),
+        heading(deviceName(group.device), iconOf[kind]),
         ...items.map((item) => tile(item.entityId, { grid_options: { columns: 6 } })),
       ];
-      (kind === "bathing" ? bathingSections : stationSections).push(grid(cards));
+      sectionsOf[kind].push(grid(cards));
     }
 
     if (stationSections.length) {
@@ -487,6 +499,17 @@ defineDashboardStrategy("swiss-waters", {
         type: "sections",
         max_columns: 2,
         sections: bathingSections,
+      });
+    }
+
+    if (lakeSections.length) {
+      views.push({
+        title: t("lakes"),
+        path: "lakes",
+        icon: "mdi:waves-arrow-right",
+        type: "sections",
+        max_columns: 2,
+        sections: lakeSections,
       });
     }
 

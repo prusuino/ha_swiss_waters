@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Swiss Waters (UFAM)",
-        "description": "Scegli cosa configurare: stazioni di misurazione (temperatura dell'acqua, livello, portata, pericolo di piena) come panoramica per raggio o stazione preferita — oppure zone di balneazione ufficiali con la qualità dell'acqua di balneazione, più la temperatura di balneazione in tempo reale delle stazioni del lago di Zurigo.",
+        "description": "Scegli cosa configurare: stazioni di misurazione (temperatura dell'acqua, livello, portata, pericolo di piena) come panoramica per raggio o stazione preferita — zone di balneazione ufficiali con la qualità dell'acqua di balneazione, più la temperatura di balneazione in tempo reale delle stazioni del lago di Zurigo — oppure un lago dal modello lacustre, con una temperatura dell'acqua calcolata e la relativa previsione.",
         "data": {
           "mode": "Modalità"
         }
@@ -40,6 +40,13 @@
           "bathing_site": "Zona di balneazione"
         }
       },
+      "lake": {
+        "title": "Swiss Waters — lago dal modello lacustre",
+        "description": "Scegli un lago — aggiungi di nuovo l'integrazione per altri laghi. I valori provengono dal modello lacustre Alplakes dell'Eawag: temperatura dell'acqua in superficie ora e per i prossimi giorni, spessore del ghiaccio e profondità del termoclino. Sono calcolati per l'intero lago dalla sua forma e dal meteo, non misurati; l'acqua di una baia poco profonda può essere più calda.",
+        "data": {
+          "lake": "Lago"
+        }
+      },
       "reconfigure_radius": {
         "title": "Modificare posizione o raggio",
         "description": "Modifica la posizione o il raggio di questa panoramica. Le stazioni che restano nel raggio mantengono entità, ID e cronologia; quelle che ne escono vengono rimosse con i loro dispositivi, le nuove vengono aggiunte dopo il ricaricamento.",
@@ -71,10 +78,18 @@
         "data": {
           "bathing_site": "Zona di balneazione"
         }
+      },
+      "reconfigure_lake": {
+        "title": "Cambiare lago",
+        "description": "Scegli un altro lago per questa voce. Le entità del lago precedente vengono rimosse con il suo dispositivo; il nuovo lago riceve le proprie.",
+        "data": {
+          "lake": "Lago"
+        }
       }
     },
     "error": {
       "cannot_connect": "Il servizio dati LINDAS non è raggiungibile. Riprovare più tardi.",
+      "cannot_connect_lake": "Il modello lacustre dell'Eawag (Alplakes) non è raggiungibile o non fornisce dati per questo lago. Riprovare più tardi.",
       "no_stations": "Nessuna stazione di misurazione trovata in questo raggio. Provare un raggio più grande.",
       "no_sites": "Nessuna zona di balneazione trovata entro questo raggio. Prova un raggio maggiore."
     },
@@ -189,6 +204,14 @@
     "site_missing": {
       "title": "Swiss Waters: zona di balneazione preferita non più elencata",
       "description": "L'elenco delle zone di balneazione dell'UFAM non contiene più la zona preferita {site}. I suoi sensori restano non disponibili. Scegli un'altra zona con «Riconfigura» nel menu della voce, oppure rimuovi la voce; questo avviso scompare appena la zona è di nuovo elencata."
+    },
+    "lake_unreachable": {
+      "title": "Swiss Waters: modello lacustre non raggiungibile",
+      "description": "Il modello lacustre dell'Eawag all'indirizzo {host} non ha risposto per diversi aggiornamenti consecutivi. Controlla la connessione internet; se funziona, è il servizio stesso a essere guasto. I sensori del lago continuano a seguire la previsione già letta e diventano non disponibili quando si esaurisce; questo avviso scompare con il prossimo aggiornamento riuscito."
+    },
+    "lake_missing": {
+      "title": "Swiss Waters: lago non più offerto",
+      "description": "Il modello lacustre non offre più il lago {lake}. I suoi sensori restano non disponibili. Scegli un altro lago con «Riconfigura» nel menu della voce, oppure rimuovi la voce."
     }
   },
   "entity": {
@@ -216,6 +239,18 @@
       },
       "bathing_temperature": {
         "name": "Temperatura dell'acqua di balneazione"
+      },
+      "lake_temperature": {
+        "name": "Temperatura dell'acqua (calcolata)"
+      },
+      "lake_temperature_tomorrow": {
+        "name": "Temperatura dell'acqua domani (calcolata)"
+      },
+      "lake_ice": {
+        "name": "Spessore del ghiaccio (calcolato)"
+      },
+      "lake_thermocline": {
+        "name": "Profondità del termoclino (calcolata)"
       }
     }
   },
@@ -231,6 +266,12 @@
     },
     "bathing_unreadable": {
       "message": "Non è stato possibile leggere i dati dell'UFAM sulle acque di balneazione: {error}"
+    },
+    "lake_unreachable": {
+      "message": "Il modello lacustre dell'Eawag non è raggiungibile: {error}"
+    },
+    "lake_unreadable": {
+      "message": "Non è stato possibile leggere i dati del modello lacustre dell'Eawag: {error}"
     }
   }
 }

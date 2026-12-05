@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Swiss Waters (OFEV)",
-        "description": "Choisissez ce qu'il faut configurer : stations de mesure (température de l'eau, niveau, débit, danger de crue) en aperçu par rayon ou station favorite — ou sites de baignade officiels avec la qualité de l'eau de baignade, ainsi que la température de baignade en direct des stations du lac de Zurich.",
+        "description": "Choisissez ce qu'il faut configurer : stations de mesure (température de l'eau, niveau, débit, danger de crue) en aperçu par rayon ou station favorite — sites de baignade officiels avec la qualité de l'eau de baignade, ainsi que la température de baignade en direct des stations du lac de Zurich — ou un lac du modèle lacustre, avec une température de l'eau calculée et sa prévision.",
         "data": {
           "mode": "Mode"
         }
@@ -40,6 +40,13 @@
           "bathing_site": "Site de baignade"
         }
       },
+      "lake": {
+        "title": "Swiss Waters — lac du modèle lacustre",
+        "description": "Choisissez un lac — ajoutez à nouveau l'intégration pour d'autres lacs. Les valeurs proviennent du modèle lacustre Alplakes de l'Eawag : température de l'eau en surface maintenant et pour les prochains jours, épaisseur de la glace et profondeur de la thermocline. Elles sont calculées pour l'ensemble du lac à partir de sa forme et de la météo, et non mesurées ; l'eau d'une baie peu profonde peut être plus chaude.",
+        "data": {
+          "lake": "Lac"
+        }
+      },
       "reconfigure_radius": {
         "title": "Modifier l'emplacement ou le rayon",
         "description": "Modifie l'emplacement ou le rayon de cet aperçu. Les stations qui restent dans le rayon conservent leurs entités, identifiants et historique ; celles qui en sortent sont supprimées avec leurs appareils, et les nouvelles sont ajoutées après le rechargement.",
@@ -71,10 +78,18 @@
         "data": {
           "bathing_site": "Site de baignade"
         }
+      },
+      "reconfigure_lake": {
+        "title": "Changer de lac",
+        "description": "Choisis un autre lac pour cette entrée. Les entités du lac précédent sont supprimées avec son appareil ; le nouveau lac reçoit les siennes.",
+        "data": {
+          "lake": "Lac"
+        }
       }
     },
     "error": {
       "cannot_connect": "Le service de données LINDAS est inaccessible. Veuillez réessayer plus tard.",
+      "cannot_connect_lake": "Le modèle lacustre de l'Eawag (Alplakes) est inaccessible ou ne fournit aucune donnée pour ce lac. Veuillez réessayer plus tard.",
       "no_stations": "Aucune station de mesure trouvée dans ce rayon. Essayez un rayon plus grand.",
       "no_sites": "Aucun site de baignade trouvé dans ce rayon. Essayez un rayon plus grand."
     },
@@ -189,6 +204,14 @@
     "site_missing": {
       "title": "Swiss Waters : site de baignade favori plus répertorié",
       "description": "La liste des sites de baignade de l'OFEV ne contient plus le site favori {site}. Ses capteurs restent indisponibles. Choisis un autre site via « Reconfigurer » dans le menu de l'entrée, ou supprime l'entrée ; cet avis disparaît dès que le site est de nouveau répertorié."
+    },
+    "lake_unreachable": {
+      "title": "Swiss Waters : modèle lacustre injoignable",
+      "description": "Le modèle lacustre de l'Eawag à l'adresse {host} n'a pas répondu lors de plusieurs actualisations consécutives. Vérifie ta connexion internet ; si elle fonctionne, le service lui-même est en panne. Les capteurs du lac continuent de suivre la prévision déjà lue et deviennent indisponibles lorsqu'elle est épuisée ; cet avis disparaît à la prochaine actualisation réussie."
+    },
+    "lake_missing": {
+      "title": "Swiss Waters : lac plus proposé",
+      "description": "Le modèle lacustre ne propose plus le lac {lake}. Ses capteurs restent indisponibles. Choisis un autre lac via « Reconfigurer » dans le menu de l'entrée, ou supprime l'entrée."
     }
   },
   "entity": {
@@ -216,6 +239,18 @@
       },
       "bathing_temperature": {
         "name": "Température de l'eau de baignade"
+      },
+      "lake_temperature": {
+        "name": "Température de l'eau (calculée)"
+      },
+      "lake_temperature_tomorrow": {
+        "name": "Température de l'eau demain (calculée)"
+      },
+      "lake_ice": {
+        "name": "Épaisseur de la glace (calculée)"
+      },
+      "lake_thermocline": {
+        "name": "Profondeur de la thermocline (calculée)"
       }
     }
   },
@@ -231,6 +266,12 @@
     },
     "bathing_unreadable": {
       "message": "Les données de l'OFEV sur les eaux de baignade n'ont pas pu être lues : {error}"
+    },
+    "lake_unreachable": {
+      "message": "Le modèle lacustre de l'Eawag est inaccessible : {error}"
+    },
+    "lake_unreadable": {
+      "message": "Les données du modèle lacustre de l'Eawag n'ont pas pu être lues : {error}"
     }
   }
 }

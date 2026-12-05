@@ -51,8 +51,36 @@ NAMES = {
         "Température de l'eau de baignade",
         "Temperatura dell'acqua di balneazione",
     ),
+    # Lake model: every name says that the value is calculated.
+    "lake_temperature": (
+        "Wassertemperatur (berechnet)",
+        "Water temperature (calculated)",
+        "Température de l'eau (calculée)",
+        "Temperatura dell'acqua (calcolata)",
+    ),
+    "lake_temperature_tomorrow": (
+        "Wassertemperatur morgen (berechnet)",
+        "Water temperature tomorrow (calculated)",
+        "Température de l'eau demain (calculée)",
+        "Temperatura dell'acqua domani (calcolata)",
+    ),
+    "lake_ice": (
+        "Eisdicke (berechnet)",
+        "Ice thickness (calculated)",
+        "Épaisseur de la glace (calculée)",
+        "Spessore del ghiaccio (calcolato)",
+    ),
+    "lake_thermocline": (
+        "Tiefe der Sprungschicht (berechnet)",
+        "Thermocline depth (calculated)",
+        "Profondeur de la thermocline (calculée)",
+        "Profondità del termoclino (calcolata)",
+    ),
 }
-EXCEPTIONS = ("stations_unreachable", "stations_unreadable", "bathing_unreachable", "bathing_unreadable")
+EXCEPTIONS = (
+    "stations_unreachable", "stations_unreadable", "bathing_unreachable", "bathing_unreadable",
+    "lake_unreachable", "lake_unreadable",
+)
 
 
 def _strings(name: str) -> dict:
@@ -84,6 +112,10 @@ def test_the_icons_are_the_ones_the_code_set_before() -> None:
         "bathing_quality": "mdi:swim",
         "bathing_last_sample": "mdi:calendar-clock",
         "bathing_temperature": "mdi:pool-thermometer",
+        "lake_temperature": "mdi:thermometer-water",
+        "lake_temperature_tomorrow": "mdi:thermometer-water",
+        "lake_ice": "mdi:snowflake",
+        "lake_thermocline": "mdi:arrow-collapse-down",
     }
     assert set(icons["sensor"]) == set(NAMES)  # every sensor translation key has its icon
     assert icons["sensor"]["trend"]["state"] == {

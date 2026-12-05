@@ -14,7 +14,7 @@
 
 A Home Assistant custom integration for the official Swiss hydrological monitoring network: live **water temperature**, **water level**, **discharge**, and **flood danger levels** of Swiss rivers and lakes, sourced from the **Federal Office for the Environment (FOEN/BAFU)**.
 
-It also covers the official **bathing sites**: their **bathing water quality** per the EU Bathing Water Directive, and the **live bathing water temperature** of the Zurich lake stations.
+It also covers the official **bathing sites**: their **bathing water quality** per the EU Bathing Water Directive, and the **live bathing water temperature** of the Zurich lake stations — and **86 Swiss lakes from the lake model of Eawag**, with a calculated water temperature and its forecast for the next days.
 
 Want to know whether the Aare is warm enough for a swim, or keep an eye on the flood danger level of the river next to your house — right on your Home Assistant dashboard? That's what this integration does.
 
@@ -26,8 +26,9 @@ Want to know whether the Aare is warm enough for a swim, or keep an eye on the f
 - **Overview or favorite**: all stations within a radius of a location, or a single station picked by name — the modes combine freely.
 - **On the map**: one marker per station, labelled with the current water temperature.
 - **Bathing sites**: about 215 official sites with their water-quality class, plus the live temperature of two Lake Zurich stations.
+- **86 lakes with a forecast**: surface water temperature now and for the next four to five days, ice thickness and thermocline depth from the Alplakes lake model of Eawag — calculated values, clearly marked as such.
 - **Built for the automation editor**: triggers (flood danger level reached; water temperature, level or discharge crossed a threshold), conditions (danger level at least / below) and a flood notification blueprint — no templates needed.
-- **A dashboard without building one**: the bundled strategy brings Map, Stations and Bathing sites views.
+- **A dashboard without building one**: the bundled strategy brings Map, Stations, Bathing sites and Lakes views.
 - **Honest about age**: a reading older than the freshness limit is no longer shown as current.
 - **Set up in a minute**: starts from your Home Assistant location or a station name; German, English, French and Italian; diagnostics download with your coordinates redacted.
 
@@ -101,6 +102,23 @@ Two additional setup modes cover the ~215 official Swiss bathing sites — again
 **The quality class is not a live reading.** The cantons sample during the season and report to the FOEN afterwards, so the published assessment always lags the running season. The integration makes that explicit: the entity name says "seasonal assessment", the attributes carry a plain-text note and `live: false`, and the separate "Last sampling" sensor shows exactly how old the assessment is. Only the lake temperatures are live. A site without a sample in the four-season assessment period has no assessment: its quality and last-sampling sensors are unavailable until the FOEN publishes one.
 
 The [dashboard strategy](#dashboard) gives every site a section of its own; a tile card per site works just as well if you build your own dashboard — see [Building it yourself](#building-it-yourself) for an example.
+
+## Lakes from the lake model
+
+For 86 Swiss lakes — from Lake Geneva and Lake Constance to small ones such as the Moossee or the Türlersee — the integration reads the **Alplakes lake model** of [Eawag](https://www.alplakes.eawag.ch), the Swiss Federal Institute of Aquatic Science and Technology. Add the integration, choose **Lake from the lake model** and pick the lake; each lake is an entry of its own with one device.
+
+| Entity | Meaning |
+|---|---|
+| `sensor` **Water temperature (calculated)** | Surface water temperature now (°C). Attributes: the model step the value belongs to, the range of the forecast ensemble (`temperature_low`, `temperature_high`), and `forecast` — every three hours for the next four to five days, each with its range. |
+| `sensor` **Water temperature tomorrow (calculated)** | Mean surface temperature of tomorrow, with the lowest and highest value of the day as attributes. Unknown while the model does not reach the end of tomorrow. |
+| `sensor` **Ice thickness (calculated)** | Thickness of the ice cover (cm), 0 without ice. |
+| `sensor` **Thermocline depth (calculated)** | Depth (m) of the layer where the warm surface water meets the cold deep water. Unknown while the lake is mixed from top to bottom, as in winter. |
+
+**These are calculated values, not readings.** The model computes a lake from its shape and the weather — measured up to now, forecast beyond — and gives one temperature per depth for the whole lake. The water of a shallow bay or next to an inflow can differ by a few degrees. That is why every name says *calculated*, the sensors carry `calculated: true`, and they are kept apart from the measured values of the FOEN stations: where a federal station measures the temperature of your lake, that reading is the one to trust for the spot it stands at.
+
+Large lakes are computed in basins and listed once per basin: Lake Zurich (lower lake, upper lake), Lake Lugano (northern and southern basin), Lake Constance (upper and lower lake) and Lake Lucerne (Kreuztrichter and Vitznau basin, Gersau and Treib basin, Lake Uri; the Alpnachersee is a lake of its own).
+
+The trigger *Water temperature crossed a threshold* works with the calculated temperature as with a measured one. The model publishes a value every three hours and is run again about once a day, so the integration asks for a lake every three hours (two small requests) and moves the sensors along the series in between. If the service does not answer, the sensors keep following the forecast already read and turn unavailable only when it runs out.
 
 ## Trend
 
@@ -192,9 +210,10 @@ The integration is listed in the Marketplace default catalog (formerly the HACS 
    - **Favorite a single station:** pick one station by name from the searchable dropdown (e.g. "Aare – Bern, Schönau") — independent of any location, useful for your favorite swimming river.
    - **Bathing sites within a radius:** every official bathing site around a location, plus the Zurich lake stations when they lie inside the radius. The wizard checks that the radius contains at least one site.
    - **Single favourite bathing site:** one bathing site picked by name — the Zurich lake stations Tiefenbrunnen and Mythenquai are in that list as well.
+   - **Lake from the lake model:** one lake picked by name, with its calculated water temperature and forecast — see [Lakes from the lake model](#lakes-from-the-lake-model). The lake nearest to your home is suggested.
 3. Done. Add the integration again for further favorites or another radius — every entry is independent, and all modes combine freely.
 
-**Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Waters (BAFU)** and choose **Reconfigure**: an overview takes a new location or radius, a favorite takes another station or bathing site. Stations and sites that stay selected keep their entities and history; those that drop out are removed with their devices, new ones are added after the reload.
+**Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Waters (BAFU)** and choose **Reconfigure**: an overview takes a new location or radius, a favorite takes another station or bathing site, a lake entry another lake. Stations and sites that stay selected keep their entities and history; those that drop out are removed with their devices, new ones are added after the reload.
 
 ## Dashboard
 
@@ -341,7 +360,9 @@ This integration reads live data from the FOEN's hydrological monitoring network
 
 Bathing water quality comes from the FOEN's "Qualität der Badegewässer" cube on the same LINDAS service. The bathing water temperatures of the stations Tiefenbrunnen and Mythenquai are published by the **City of Zurich** (water police) as open data under **CC0**, retrieved through the API listed in that dataset; those entities credit both sources.
 
-Three hosts are contacted, all over HTTPS: `lindas.admin.ch` (hydrological data) and `environment.ld.admin.ch` (bathing water quality), both run by the Swiss federal administration, and `tecdottir.metaodi.ch`, a community-run API — not a federal service — that republishes the City of Zurich lake data. Every request consists of a fixed query or a station code; the location and radius you configure are applied locally and never leave your Home Assistant instance.
+The lake values come from the **Alplakes** lake model of **Eawag** (Simstrat), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the lake sensors credit it as "Data: Alplakes, Eawag (CC BY 4.0)". The service is rate limited and asks clients to name themselves, so the integration sends its name, version and repository address with these requests — nothing about you or your installation.
+
+Four hosts are contacted, all over HTTPS: `lindas.admin.ch` (hydrological data) and `environment.ld.admin.ch` (bathing water quality), both run by the Swiss federal administration, and `tecdottir.metaodi.ch`, a community-run API — not a federal service — that republishes the City of Zurich lake data. The fourth, `alplakes-api.eawag.ch`, is run by Eawag and contacted only when a lake is set up. Every request consists of a fixed query, a station code or the key of a lake; the location and radius you configure are applied locally and never leave your Home Assistant instance.
 
 ## Disclaimer
 

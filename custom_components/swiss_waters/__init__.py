@@ -6,10 +6,13 @@ import logging
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_MODE, DOMAIN, MODE_BATHING_FAVORITE, MODE_BATHING_RADIUS
+from .const import CONF_MODE, DOMAIN, MODE_BATHING_FAVORITE, MODE_BATHING_RADIUS, MODE_LAKE
 from .coordinator import SwissBathingCoordinator, SwissWatersCoordinator
+from .lakes import SwissLakeCoordinator
 
-type SwissWatersConfigEntry = ConfigEntry[SwissWatersCoordinator | SwissBathingCoordinator]
+type SwissWatersConfigEntry = ConfigEntry[
+    SwissWatersCoordinator | SwissBathingCoordinator | SwissLakeCoordinator
+]
 from .issues import async_clear_entry_issues
 from .frontend import async_serve_frontend
 
@@ -25,16 +28,22 @@ def is_bathing_entry(entry: ConfigEntry) -> bool:
     return entry.data.get(CONF_MODE) in BATHING_MODES
 
 
+def is_lake_entry(entry: ConfigEntry) -> bool:
+    """Whether this entry follows a lake of the Eawag lake model."""
+    return entry.data.get(CONF_MODE) == MODE_LAKE
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: SwissWatersConfigEntry) -> bool:
     try:
         await async_serve_frontend(hass)
     except Exception:  # noqa: BLE001 - serving the strategy must never block integration setup
         _LOGGER.exception("Serving the bundled dashboard strategy failed")
 
-    if is_bathing_entry(entry):
-        coordinator: SwissBathingCoordinator | SwissWatersCoordinator = (
-            SwissBathingCoordinator(hass, entry)
-        )
+    coordinator: SwissBathingCoordinator | SwissWatersCoordinator | SwissLakeCoordinator
+    if is_lake_entry(entry):
+        coordinator = SwissLakeCoordinator(hass, entry)
+    elif is_bathing_entry(entry):
+        coordinator = SwissBathingCoordinator(hass, entry)
     else:
         coordinator = SwissWatersCoordinator(hass, entry)
     await coordinator.async_config_entry_first_refresh()

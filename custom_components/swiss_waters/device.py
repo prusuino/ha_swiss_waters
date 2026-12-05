@@ -47,3 +47,17 @@ def bathing_device_info(hass: HomeAssistant, entry: ConfigEntry, site: dict) -> 
         model=t("bathing_model", hass),
         entry_type=DeviceEntryType.SERVICE,
     )
+
+
+def lake_device_info(hass: HomeAssistant, entry: ConfigEntry, lake_id: str) -> DeviceInfo:
+    """One device per lake of the lake model, named after the lake."""
+    from .lakes import lake_name
+
+    return DeviceInfo(
+        identifiers={(DOMAIN, f"{entry.entry_id}_{lake_id}")},
+        sw_version=VERSION,
+        name=lake_name(lake_id, hass),
+        manufacturer="Eawag",
+        model=t("lake_model", hass),
+        entry_type=DeviceEntryType.SERVICE,
+    )

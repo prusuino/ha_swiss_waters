@@ -34,6 +34,7 @@ from .const import (
     BATHING_TEMP_STATIONS,
     CONF_BATHING_SITE,
     CONF_BATHING_SITES,
+    CONF_LAKE,
     CONF_LATITUDE,
     CONF_LONGITUDE,
     CONF_MODE,
@@ -45,10 +46,13 @@ from .const import (
     MODE_BATHING_FAVORITE,
     MODE_BATHING_RADIUS,
     MODE_FAVORITE,
+    MODE_LAKE,
     MODE_RADIUS,
 )
 from .bathing import async_fetch_sites
 from .coordinator import async_fetch_stations, haversine_km
+from .lake_list import LAKES
+from .lakes import async_fetch_lake, lake_name, nearest_lake, sort_key
 from .localization import t
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,6 +62,7 @@ _LOGGER = logging.getLogger(__name__)
 # that stay selected from those that have to go.
 _STATION_MEASURES = ("temperature", "water_level", "discharge", "danger_level", "trend")
 _BATHING_MEASURES = ("quality", "last_sample", "water_temperature")
+_LAKE_MEASURES = ("lake_temperature", "lake_temperature_tomorrow", "lake_ice", "lake_thermocline")
 
 
 def _station_label(s: dict) -> str:
@@ -88,7 +93,7 @@ def entry_mode(entry: ConfigEntry) -> str:
     """The setup mode of an entry. Station entries predate CONF_MODE: a
     favorite lists its station, a radius overview has an empty list."""
     mode = entry.data.get(CONF_MODE)
-    if mode in (MODE_BATHING_RADIUS, MODE_BATHING_FAVORITE):
+    if mode in (MODE_BATHING_RADIUS, MODE_BATHING_FAVORITE, MODE_LAKE):
         return mode
     return MODE_FAVORITE if entry.data.get(CONF_STATIONS) else MODE_RADIUS
 
@@ -107,7 +112,7 @@ def remove_entities_outside(hass: HomeAssistant, entry: ConfigEntry, keep_ids: s
     wanted_entities = {
         f"{entry.entry_id}_{item}_{measure}"
         for item in keep_ids
-        for measure in _STATION_MEASURES + _BATHING_MEASURES
+        for measure in _STATION_MEASURES + _BATHING_MEASURES + _LAKE_MEASURES
     }
     wanted_entities |= {f"{DOMAIN}_{entry.entry_id}_{item}" for item in keep_ids}
     ent_reg = er.async_get(hass)
@@ -247,6 +252,8 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_bathing_radius()
             if mode == MODE_BATHING_FAVORITE:
                 return await self.async_step_bathing_favorite()
+            if mode == MODE_LAKE:
+                return await self.async_step_lake()
             return await self.async_step_radius()
 
         schema = vol.Schema(
@@ -268,6 +275,9 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
                                 value=MODE_BATHING_FAVORITE,
                                 label=t("mode_bathing_favorite", self.hass),
                             ),
+                            selector.SelectOptionDict(
+                                value=MODE_LAKE, label=t("mode_lake", self.hass)
+                            ),
                         ],
                         mode=selector.SelectSelectorMode.LIST,
                     )
@@ -287,6 +297,8 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
             return await self.async_step_reconfigure_bathing_radius(user_input)
         if mode == MODE_BATHING_FAVORITE:
             return await self.async_step_reconfigure_bathing_favorite(user_input)
+        if mode == MODE_LAKE:
+            return await self.async_step_reconfigure_lake(user_input)
         return await self.async_step_reconfigure_radius(user_input)
 
     # radius overview ------------------------------------------------------
@@ -534,4 +546,58 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
         if current is not None and current not in all_sites:
             current = None
         schema = _picker_schema(CONF_BATHING_SITE, options, current)
+        return self.async_show_form(step_id=step_id, data_schema=schema, errors=errors)
+
+    # lake of the lake model -----------------------------------------------
+
+    async def async_step_lake(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """A lake of the Eawag lake model, picked by name — one entry per lake."""
+        return await self._async_lake_form("lake", user_input, None)
+
+    async def async_step_reconfigure_lake(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self._async_lake_form(
+            "reconfigure_lake", user_input, self._get_reconfigure_entry()
+        )
+
+    async def _async_lake_form(
+        self, step_id: str, user_input: dict[str, Any] | None, entry: ConfigEntry | None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+
+        if user_input is not None:
+            lake_id = user_input[CONF_LAKE]
+            await self._async_claim(f"lake_{lake_id}", entry)
+
+            try:
+                await async_fetch_lake(self.hass, lake_id)
+            except Exception as err:  # noqa: BLE001 - any fetch problem becomes a form error
+                _LOGGER.warning("Lake model validation request failed: %s", err)
+                errors["base"] = "cannot_connect_lake"
+
+            if not errors:
+                return self._finish(
+                    _Prepared(
+                        title=lake_name(lake_id, self.hass),
+                        data={CONF_MODE: MODE_LAKE, CONF_LAKE: lake_id},
+                        keep_ids={lake_id},
+                    ),
+                    entry,
+                )
+
+        options = sorted(
+            (
+                selector.SelectOptionDict(value=lake_id, label=lake_name(lake_id, self.hass))
+                for lake_id in LAKES
+            ),
+            key=lambda o: sort_key(o["label"]),
+        )
+        current = entry.data.get(CONF_LAKE) if entry else None
+        if current not in LAKES:
+            # First setup: suggest the lake nearest to home.
+            current = nearest_lake(self.hass.config.latitude, self.hass.config.longitude)
+        schema = _picker_schema(CONF_LAKE, options, current)
+        if user_input is not None:
+            schema = self.add_suggested_values_to_schema(schema, user_input)
         return self.async_show_form(step_id=step_id, data_schema=schema, errors=errors)

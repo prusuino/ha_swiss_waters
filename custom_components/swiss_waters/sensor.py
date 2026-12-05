@@ -1,6 +1,7 @@
 """Sensors per monitoring station: water temperature, water level, discharge,
-flood danger level — and per bathing site: quality class, last sampling, or
-the live lake temperature.
+flood danger level — per bathing site: quality class, last sampling, or
+the live lake temperature — and per lake of the lake model: calculated
+surface temperature now and tomorrow, ice thickness and thermocline depth.
 
 Sensors are added as soon as their station or site shows up in the
 coordinator data, and a measure a station starts reporting later (e.g. a
@@ -29,16 +30,16 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import UnitOfLength, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
 from .bathing import QUALITY_CLASSES
-from .const import ATTRIBUTION, BATHING_ATTRIBUTION, DOMAIN
+from .const import ATTRIBUTION, BATHING_ATTRIBUTION, DOMAIN, LAKE_ATTRIBUTION
 from .coordinator import SwissWatersCoordinator
-from .device import bathing_device_info, entry_suffix, station_device_info
+from .device import bathing_device_info, entry_suffix, lake_device_info, station_device_info
 from .localization import bathing_quality_text, danger_scale, t
 from .trend import MEASURES as TREND_MEASURES
 from .trend import TRENDS, station_trend
@@ -111,13 +112,50 @@ def _new_bathing_entities(
     return entities
 
 
+# Lake model: (data_key, unique-id suffix and translation key, device_class,
+# unit, shown unit, precision)
+_LAKE_MEASURES = [
+    ("temperature", "lake_temperature", SensorDeviceClass.TEMPERATURE,
+     UnitOfTemperature.CELSIUS, None, 1),
+    ("tomorrow_mean", "lake_temperature_tomorrow", SensorDeviceClass.TEMPERATURE,
+     UnitOfTemperature.CELSIUS, None, 1),
+    ("ice_thickness", "lake_ice", SensorDeviceClass.DISTANCE,
+     UnitOfLength.METERS, UnitOfLength.CENTIMETERS, 0),
+    ("thermocline", "lake_thermocline", SensorDeviceClass.DISTANCE,
+     UnitOfLength.METERS, None, 1),
+]
+
+
+def _new_lake_entities(
+    hass: HomeAssistant,
+    coordinator,
+    entry: ConfigEntry,
+    known: set[tuple[str, str]],
+) -> list[SensorEntity]:
+    """The sensors of a lake not yet known; marks them as known."""
+    entities: list[SensorEntity] = []
+    for lake in (coordinator.data or {}).get("lakes", {}).values():
+        for measure in _LAKE_MEASURES:
+            key = (lake["lake_id"], measure[1])
+            if key in known:
+                continue
+            known.add(key)
+            entities.append(SwissLakeSensor(hass, coordinator, entry, lake["lake_id"], *measure))
+    return entities
+
+
 async def async_setup_entry(
     hass: HomeAssistant, entry: ConfigEntry, async_add_entities: AddEntitiesCallback
 ) -> None:
-    from . import is_bathing_entry
+    from . import is_bathing_entry, is_lake_entry
 
     coordinator = entry.runtime_data
-    builder = _new_bathing_entities if is_bathing_entry(entry) else _new_station_entities
+    if is_lake_entry(entry):
+        builder = _new_lake_entities
+    elif is_bathing_entry(entry):
+        builder = _new_bathing_entities
+    else:
+        builder = _new_station_entities
     known: set[tuple[str, str]] = set()
 
     @callback
@@ -407,3 +445,78 @@ class SwissBathingSampleDateSensor(CoordinatorEntity, SensorEntity):
             "sample_count": site.get("sample_count"),
             "live": False,
         }
+
+
+class SwissLakeSensor(CoordinatorEntity, SensorEntity):
+    """A value of the lake model (Eawag Alplakes) for one lake.
+
+    Calculated, not measured: the model gives one value for the whole lake.
+    Unavailable once the model has no step close to the present any more.
+    The thermocline is unknown while the lake is mixed from top to bottom.
+    """
+
+    _attr_has_entity_name = True
+    _attr_attribution = LAKE_ATTRIBUTION
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    # The forecast changes with every model run and is of no use in the past.
+    _unrecorded_attributes = frozenset({"forecast"})
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        coordinator,
+        entry: ConfigEntry,
+        lake_id: str,
+        data_key: str,
+        suffix: str,
+        device_class,
+        unit,
+        shown_unit,
+        precision: int,
+    ) -> None:
+        super().__init__(coordinator)
+        self._hass_ref = hass
+        self._lake_id = lake_id
+        self._data_key = data_key
+        self._attr_translation_key = suffix
+        self._attr_unique_id = f"{entry.entry_id}_{lake_id}_{suffix}"
+        self.entity_id = f"sensor.swiss_waters_{lake_id}_{suffix}_{entry_suffix(entry)}"
+        self._attr_device_info = lake_device_info(hass, entry, lake_id)
+        self._attr_device_class = device_class
+        self._attr_native_unit_of_measurement = unit
+        if shown_unit is not None:
+            self._attr_suggested_unit_of_measurement = shown_unit
+        self._attr_suggested_display_precision = precision
+
+    def _lake(self) -> dict:
+        return (self.coordinator.data or {}).get("lakes", {}).get(self._lake_id, {})
+
+    @property
+    def available(self) -> bool:
+        lake = self._lake()
+        return super().available and bool(lake) and lake.get("fresh", False)
+
+    @property
+    def native_value(self):
+        return self._lake().get(self._data_key)
+
+    @property
+    def extra_state_attributes(self):
+        lake = self._lake()
+        attrs = {
+            "lake_id": self._lake_id,
+            "calculated": True,
+            "note": t("lake_calculated", self._hass_ref),
+            "model_time": lake.get("model_time"),
+        }
+        if self._data_key == "temperature":
+            attrs["depth"] = lake.get("depth")
+            attrs["temperature_low"] = lake.get("temperature_low")
+            attrs["temperature_high"] = lake.get("temperature_high")
+            attrs["forecast_until"] = lake.get("forecast_until")
+            attrs["forecast"] = lake.get("forecast")
+        elif self._data_key == "tomorrow_mean":
+            attrs["depth"] = lake.get("depth")
+            attrs["lowest"] = lake.get("tomorrow_min")
+            attrs["highest"] = lake.get("tomorrow_max")
+        return attrs

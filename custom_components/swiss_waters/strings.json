@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Swiss Waters (BAFU)",
-        "description": "Choose what to set up: monitoring stations (water temperature, level, discharge, flood danger) as a radius overview or a single favorite — or official bathing sites with their bathing water quality, plus the live bathing water temperature of the Zurich lake stations.",
+        "description": "Choose what to set up: monitoring stations (water temperature, level, discharge, flood danger) as a radius overview or a single favorite — official bathing sites with their bathing water quality, plus the live bathing water temperature of the Zurich lake stations — or a lake from the lake model, with a calculated water temperature and its forecast.",
         "data": {
           "mode": "Mode"
         }
@@ -40,6 +40,13 @@
           "bathing_site": "Bathing site"
         }
       },
+      "lake": {
+        "title": "Swiss Waters — lake from the lake model",
+        "description": "Pick a lake — add the integration again for further lakes. The values come from the Alplakes lake model of Eawag: surface water temperature now and for the next days, ice thickness and thermocline depth. They are calculated for the whole lake from its shape and the weather, not measured; the water of a shallow bay can be warmer.",
+        "data": {
+          "lake": "Lake"
+        }
+      },
       "reconfigure_radius": {
         "title": "Change location or radius",
         "description": "Change the location or the radius of this overview. Stations that stay inside the radius keep their entities, ids and history; stations that drop out are removed with their devices, and new ones are added after the reload.",
@@ -71,10 +78,18 @@
         "data": {
           "bathing_site": "Bathing site"
         }
+      },
+      "reconfigure_lake": {
+        "title": "Change lake",
+        "description": "Pick another lake for this entry. The entities of the previous lake are removed with its device; the new lake gets its own.",
+        "data": {
+          "lake": "Lake"
+        }
       }
     },
     "error": {
       "cannot_connect": "The LINDAS data service could not be reached. Please try again later.",
+      "cannot_connect_lake": "The lake model of Eawag (Alplakes) could not be reached or returned no data for this lake. Please try again later.",
       "no_stations": "No monitoring stations found within this radius. Try a larger radius.",
       "no_sites": "No bathing sites found within this radius. Try a larger radius."
     },
@@ -189,6 +204,14 @@
     "site_missing": {
       "title": "Swiss Waters: favorite bathing site no longer listed",
       "description": "The FOEN list of bathing sites no longer contains the favorite site {site}. Its sensors stay unavailable. Pick another site with Reconfigure in the entry's menu, or remove the entry; this notice disappears when the site is listed again."
+    },
+    "lake_unreachable": {
+      "title": "Swiss Waters: lake model unreachable",
+      "description": "The lake model of Eawag at {host} has not answered for several refreshes in a row. Check your internet connection; if it is fine, the service itself is down. The lake sensors keep following the forecast already read and turn unavailable once it runs out; this notice disappears with the next successful refresh."
+    },
+    "lake_missing": {
+      "title": "Swiss Waters: lake no longer offered",
+      "description": "The lake model no longer offers the lake {lake}. Its sensors stay unavailable. Pick another lake with Reconfigure in the entry's menu, or remove the entry."
     }
   },
   "entity": {
@@ -216,6 +239,18 @@
       },
       "bathing_temperature": {
         "name": "Bathing water temperature"
+      },
+      "lake_temperature": {
+        "name": "Water temperature (calculated)"
+      },
+      "lake_temperature_tomorrow": {
+        "name": "Water temperature tomorrow (calculated)"
+      },
+      "lake_ice": {
+        "name": "Ice thickness (calculated)"
+      },
+      "lake_thermocline": {
+        "name": "Thermocline depth (calculated)"
       }
     }
   },
@@ -231,6 +266,12 @@
     },
     "bathing_unreadable": {
       "message": "The FOEN bathing water data could not be read: {error}"
+    },
+    "lake_unreachable": {
+      "message": "The lake model of Eawag could not be reached: {error}"
+    },
+    "lake_unreadable": {
+      "message": "The data of the lake model of Eawag could not be read: {error}"
     }
   }
 }

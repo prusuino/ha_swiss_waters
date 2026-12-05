@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.11.0 — 2026-12-05
+
+- **New: lakes from the lake model.** A new kind of entry, *Lake from the lake model*, adds one of 86 Swiss lakes with the values of the Alplakes lake model of Eawag: the surface water temperature now and — as an attribute — every three hours for the next four to five days with the range of the forecast ensemble, the mean temperature of tomorrow, the ice thickness and the depth of the thermocline. The lake nearest to your home is suggested; large lakes are listed per basin.
+- **Calculated, and marked as such.** The model computes one value for the whole lake from its shape and the weather; it is not a reading, and a shallow bay can be warmer. Every name says *calculated*, the sensors carry `calculated: true`, and the measured values of the FOEN stations stay what they were.
+- **Gentle on the service.** A lake is read every three hours with two small requests (about 4.5 kB together); in between, and while the service does not answer, the sensors move along the forecast already read. A notice under Repairs appears when the lake model has not answered three times in a row.
+- **Dashboard and automations.** The bundled dashboard strategy gets a *Lakes* view, and the trigger *Water temperature crossed a threshold* works with the calculated temperature.
+- Nothing changes for existing entries.
+
 ## 1.10.0 — 2026-12-01
 
 - **Quality scale: Gold.** The integration now meets the Gold rules of the Home Assistant integration quality scale (before: Silver). The sensor names moved from the integration's own table to Home Assistant's translation files, the icons of the sensors and the map markers moved to `icons.json`, and the messages of a failed update (the FOEN station data or the bathing water data unreachable or unreadable) are translated into German, English, French and Italian.

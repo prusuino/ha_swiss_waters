@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Swiss Waters (BAFU)",
-        "description": "Wähle, was eingerichtet werden soll: Messstationen (Wassertemperatur, Pegel, Abfluss, Hochwassergefahr) als Umkreis-Übersicht oder einzelner Favorit — oder offizielle Badestellen mit ihrer Badewasserqualität, dazu die Live-Badewassertemperatur der Zürichsee-Stationen.",
+        "description": "Wähle, was eingerichtet werden soll: Messstationen (Wassertemperatur, Pegel, Abfluss, Hochwassergefahr) als Umkreis-Übersicht oder einzelner Favorit — offizielle Badestellen mit ihrer Badewasserqualität, dazu die Live-Badewassertemperatur der Zürichsee-Stationen — oder ein See aus dem Seemodell, mit berechneter Wassertemperatur und Vorhersage.",
         "data": {
           "mode": "Modus"
         }
@@ -40,6 +40,13 @@
           "bathing_site": "Badestelle"
         }
       },
+      "lake": {
+        "title": "Swiss Waters — See aus dem Seemodell",
+        "description": "Einen See wählen — für weitere Seen die Integration einfach erneut hinzufügen. Die Werte stammen aus dem Seemodell Alplakes der Eawag: Wassertemperatur an der Oberfläche jetzt und für die nächsten Tage, Eisdicke und Tiefe der Sprungschicht. Sie sind aus der Form des Sees und dem Wetter für den ganzen See berechnet, nicht gemessen; in einer flachen Bucht kann das Wasser wärmer sein.",
+        "data": {
+          "lake": "See"
+        }
+      },
       "reconfigure_radius": {
         "title": "Standort oder Umkreis ändern",
         "description": "Ändert Standort oder Umkreis dieser Übersicht. Stationen, die im Umkreis bleiben, behalten ihre Entitäten, IDs und ihren Verlauf; Stationen, die herausfallen, werden mit ihren Geräten entfernt, neue kommen nach dem Neuladen dazu.",
@@ -71,10 +78,18 @@
         "data": {
           "bathing_site": "Badestelle"
         }
+      },
+      "reconfigure_lake": {
+        "title": "See ändern",
+        "description": "Wähle einen anderen See für diesen Eintrag. Die Entitäten des bisherigen Sees werden mit seinem Gerät entfernt; der neue See bekommt seine eigenen.",
+        "data": {
+          "lake": "See"
+        }
       }
     },
     "error": {
       "cannot_connect": "Der LINDAS-Datendienst ist nicht erreichbar. Bitte später erneut versuchen.",
+      "cannot_connect_lake": "Das Seemodell der Eawag (Alplakes) ist nicht erreichbar oder liefert für diesen See keine Daten. Bitte später erneut versuchen.",
       "no_stations": "Keine Messstationen in diesem Umkreis gefunden. Umkreis vergrössern.",
       "no_sites": "Keine Badestellen in diesem Umkreis gefunden. Versuche einen grösseren Umkreis."
     },
@@ -189,6 +204,14 @@
     "site_missing": {
       "title": "Swiss Waters: Favoriten-Badestelle nicht mehr gelistet",
       "description": "Die BAFU-Liste der Badestellen enthält die favorisierte Badestelle {site} nicht mehr. Ihre Sensoren bleiben nicht verfügbar. Wähle über „Neu konfigurieren“ im Menü des Eintrags eine andere Badestelle oder entferne den Eintrag; dieser Hinweis verschwindet, sobald die Badestelle wieder gelistet ist."
+    },
+    "lake_unreachable": {
+      "title": "Swiss Waters: Seemodell nicht erreichbar",
+      "description": "Das Seemodell der Eawag unter {host} hat mehrere Aktualisierungen in Folge nicht beantwortet. Prüfe deine Internetverbindung; ist sie in Ordnung, ist der Dienst selbst gestört. Die See-Sensoren folgen weiter der bereits gelesenen Vorhersage und werden nicht verfügbar, wenn sie zu Ende ist; dieser Hinweis verschwindet mit der nächsten erfolgreichen Aktualisierung."
+    },
+    "lake_missing": {
+      "title": "Swiss Waters: See nicht mehr im Angebot",
+      "description": "Das Seemodell bietet den See {lake} nicht mehr an. Seine Sensoren bleiben nicht verfügbar. Wähle über „Neu konfigurieren“ im Menü des Eintrags einen anderen See oder entferne den Eintrag."
     }
   },
   "entity": {
@@ -216,6 +239,18 @@
       },
       "bathing_temperature": {
         "name": "Badewassertemperatur"
+      },
+      "lake_temperature": {
+        "name": "Wassertemperatur (berechnet)"
+      },
+      "lake_temperature_tomorrow": {
+        "name": "Wassertemperatur morgen (berechnet)"
+      },
+      "lake_ice": {
+        "name": "Eisdicke (berechnet)"
+      },
+      "lake_thermocline": {
+        "name": "Tiefe der Sprungschicht (berechnet)"
       }
     }
   },
@@ -231,6 +266,12 @@
     },
     "bathing_unreadable": {
       "message": "Die Badewasserdaten des BAFU konnten nicht gelesen werden: {error}"
+    },
+    "lake_unreachable": {
+      "message": "Das Seemodell der Eawag ist nicht erreichbar: {error}"
+    },
+    "lake_unreadable": {
+      "message": "Die Daten des Seemodells der Eawag konnten nicht gelesen werden: {error}"
     }
   }
 }

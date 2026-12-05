@@ -56,6 +56,17 @@ BATHING_ASSESSMENT_YEARS = 4
 # dataset is picked up without a restart.
 BATHING_CUBE_MAX_AGE = timedelta(hours=24)
 
+# Lake model of Eawag (Alplakes, CC BY 4.0): calculated values, not readings.
+# The model publishes one value every three hours and is run again about
+# once a day, so the series is read every three hours and the entities are
+# moved along it in between without another request.
+ALPLAKES_URL = "https://alplakes-api.eawag.ch"
+LAKE_REFRESH_INTERVAL = timedelta(hours=3)
+LAKE_UPDATE_INTERVAL_MINUTES = 30
+# The current value is the model step nearest to now. Without a step this
+# close the model has stopped for the lake, and the sensors go unavailable.
+LAKE_STEP_MAX_AGE = timedelta(hours=4)
+
 CONF_LATITUDE = "latitude"
 CONF_LONGITUDE = "longitude"
 CONF_RADIUS_KM = "radius_km"
@@ -64,11 +75,13 @@ CONF_MODE = "mode"
 CONF_STATION = "station"
 CONF_BATHING_SITES = "bathing_sites"
 CONF_BATHING_SITE = "bathing_site"
+CONF_LAKE = "lake"
 
 MODE_RADIUS = "radius"
 MODE_FAVORITE = "favorite"
 MODE_BATHING_RADIUS = "bathing_radius"
 MODE_BATHING_FAVORITE = "bathing_favorite"
+MODE_LAKE = "lake"
 
 DEFAULT_RADIUS_KM = 50
 
@@ -77,7 +90,12 @@ BATHING_ATTRIBUTION = (
     "Data: Swiss Federal Office for the Environment FOEN (BAFU) · "
     "Water police Zurich (City of Zurich, Open Data)"
 )
+LAKE_ATTRIBUTION = "Data: Alplakes, Eawag (CC BY 4.0)"
 
 # The integration's own version, shown on the service card. Read from the
 # manifest so that a release never needs to touch two places.
 VERSION: str = json.loads((Path(__file__).parent / "manifest.json").read_text(encoding="utf-8"))["version"]
+
+# Sent with every request to the lake model: its operators ask clients to
+# name themselves so that a misbehaving one can be told apart and reached.
+USER_AGENT = f"SwissWatersHomeAssistant/{VERSION} (+https://github.com/prusuino/ha_swiss_waters)"

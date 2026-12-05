@@ -85,6 +85,24 @@ STRINGS: dict[str, dict[str, str]] = {
         "fr": "Site de baignade favori",
         "it": "Zona di balneazione preferita",
     },
+    "mode_lake": {
+        "de": "See aus dem Seemodell (berechnete Wassertemperatur mit Vorhersage)",
+        "en": "Lake from the lake model (calculated water temperature with forecast)",
+        "fr": "Lac du modèle lacustre (température de l'eau calculée, avec prévision)",
+        "it": "Lago dal modello lacustre (temperatura dell'acqua calcolata, con previsione)",
+    },
+    "lake_model": {
+        "de": "Seemodell Alplakes (berechnete Werte)",
+        "en": "Alplakes lake model (calculated values)",
+        "fr": "Modèle lacustre Alplakes (valeurs calculées)",
+        "it": "Modello lacustre Alplakes (valori calcolati)",
+    },
+    "lake_calculated": {
+        "de": "Berechneter Wert des Seemodells für den ganzen See, keine Messung",
+        "en": "Calculated by the lake model for the whole lake, not a reading",
+        "fr": "Valeur calculée par le modèle pour l'ensemble du lac, pas une mesure",
+        "it": "Valore calcolato dal modello per l'intero lago, non una misura",
+    },
     "bathing_entry_title": {
         "de": "Badestellen im Umkreis {radius} km",
         "en": "Bathing sites within {radius} km",
