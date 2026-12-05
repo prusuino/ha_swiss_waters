@@ -252,7 +252,8 @@ You get:
 
 - a **Map** view — every monitoring station on a full-screen map, each marker labeled with its current water temperature (only shown when station markers exist; a setup with bathing sites alone has none);
 - a **Stations** view — one section per monitoring station with its water temperature, water level, discharge and flood danger level as tiles (only the measures the station reports);
-- a **Bathing sites** view — one section per bathing site with its quality class and the date of the last sampling, or the live water temperature for the Lake Zurich stations.
+- a **Bathing sites** view — one section per bathing site with its quality class and the date of the last sampling, or the live water temperature for the Lake Zurich stations;
+- a **Lakes** view — one section per lake of the lake model with its calculated water temperature now and tomorrow, ice thickness and thermocline depth.
 
 View titles follow your Home Assistant language (German, English, French, Italian).
 
@@ -346,7 +347,7 @@ The integration declares **Gold** on the [Home Assistant integration quality sca
 
 ## Notes
 
-- **Repairs.** When the FOEN data service has not answered for several refreshes in a row, or when a favorite station or bathing site is no longer in the FOEN list, a notice appears under **Settings → Repairs** that says what happened and what to do; it disappears on its own once the service answers again or the item is listed again.
+- **Repairs.** When the FOEN data service or the lake model has not answered for several refreshes in a row, or when a favorite station or bathing site is no longer in the FOEN list, a notice appears under **Settings → Repairs** that says what happened and what to do; it disappears on its own once the service answers again or the item is listed again.
 - Stations that newly fall within your radius (the network changes rarely) get their sensors and their map marker with the next update — no reload needed. A measure a station starts reporting later is picked up the same way.
 - Not every station reports every measure: lake stations have no discharge, and only about a third of the network has temperature probes. Sensors are only created for measures a station actually reports.
 - Stations and bathing sites that disappear from the source keep their entities, which turn unavailable; if a station is gone for good, delete its device under **Settings → Devices & services**.

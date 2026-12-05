@@ -424,7 +424,7 @@ defineDashboardStrategy("swiss-waters", {
   title: "Swiss Waters",
   icon: "mdi:waves",
   description:
-    "Map of the monitoring stations plus one section per station and per bathing site, generated live from the integration.",
+    "Map of the monitoring stations plus one section per station, per bathing site and per lake of the lake model, generated live from the integration.",
   strings: SW_STRINGS,
 
   async build({ t, domain, entities, devices, helpers }) {
