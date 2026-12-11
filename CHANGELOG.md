@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Fixed: a false notice "favourite station no longer listed".** A station can be missing from a single answer of the FOEN while its reading is being rewritten; the notice under Repairs appeared at once and stayed until the next refresh. It now appears only when the station has been missing for an hour, and still goes away as soon as the station is listed again.
+
 ## 1.11.0 — 2026-12-05
 
 - **New: lakes from the lake model.** A new kind of entry, *Lake from the lake model*, adds one of 86 Swiss lakes with the values of the Alplakes lake model of Eawag: the surface water temperature now and — as an attribute — every three hours for the next four to five days with the range of the forecast ensemble, the mean temperature of tomorrow, the ice thickness and the depth of the thermocline. The lake nearest to your home is suggested; large lakes are listed per basin.

@@ -12,6 +12,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 
 from custom_components.swiss_waters.const import DOMAIN
+from custom_components.swiss_waters.coordinator import STATION_MISSING_AFTER
 
 from .common import LAKE, Source, marker_id, refresh, sensor_id, setup_stations, stamp, station
 
@@ -133,6 +134,11 @@ async def test_an_unreachable_or_unreadable_service(hass: HomeAssistant, source:
 async def test_a_favorite_the_foen_no_longer_lists_raises_a_repair(hass: HomeAssistant, source: Source) -> None:
     entry = await setup_stations(hass, radius=0, favorites=["2135", "9999"], unique_id="station_2135")
     assert source.calls[0][3] == {"2135", "9999"}
+    # missing in one answer is not gone: only an hour of refreshes says so
+    for _ in range(STATION_MISSING_AFTER - 2):
+        await refresh(hass, entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, f"station_missing_{entry.entry_id}") is None
+    await refresh(hass, entry)
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"station_missing_{entry.entry_id}")
     assert issue.translation_placeholders == {"station": "9999"}
     source.stations = {"2135": station(), "9999": station("9999", name="Neu")}
@@ -142,6 +148,8 @@ async def test_a_favorite_the_foen_no_longer_lists_raises_a_repair(hass: HomeAss
 
 async def test_unload_withdraws_repairs_and_a_failed_first_refresh_retries(hass: HomeAssistant, source: Source) -> None:
     entry = await setup_stations(hass, radius=0, favorites=["9999"], unique_id="station_9999")
+    for _ in range(STATION_MISSING_AFTER - 1):
+        await refresh(hass, entry)
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"station_missing_{entry.entry_id}")
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()

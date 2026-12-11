@@ -219,6 +219,11 @@ async def async_fetch_stations(
     return _parse_bindings(bindings, lat, lon, radius_km, favorite_ids)
 
 
+# Refreshes in a row a favorite has to be missing before Repairs says so
+# (six refreshes of ten minutes: one hour).
+STATION_MISSING_AFTER = 6
+
+
 class SwissWatersCoordinator(DataUpdateCoordinator[dict]):
     """Fetches current FOEN hydrological data for stations within the radius."""
 
@@ -253,10 +258,12 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict]):
             raise _failed("stations_unreadable", "FOEN hydrological data unreadable", err) from err
         self.issues.clear("unreachable")
         # A favorite that the FOEN no longer lists (decommissioned or
-        # renumbered) cannot recover on its own: say so under Repairs.
+        # renumbered) cannot recover on its own: say so under Repairs. A
+        # station also drops out of one answer now and then while the FOEN
+        # rewrites its reading, so it has to stay away for an hour first.
         missing = [station_id for station_id in favorites if station_id not in stations]
         if missing:
-            self.issues.raise_now("station_missing", {"station": ", ".join(missing)})
+            self.issues.failure("station_missing", {"station": ", ".join(missing)}, after=STATION_MISSING_AFTER)
         else:
             self.issues.clear("station_missing")
         self.trends.update(stations)
