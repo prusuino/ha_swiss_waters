@@ -3,7 +3,7 @@
 # Swiss Waters (BAFU)
 
 [![marketplace_badge](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://hacs.xyz/docs/marketplace/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/prusuino/ha_swiss_waters/blob/main/LICENSE)
 [![Release](https://img.shields.io/github/v/release/prusuino/ha_swiss_waters)](https://github.com/prusuino/ha_swiss_waters/releases)
 [![Validate](https://github.com/prusuino/ha_swiss_waters/actions/workflows/validate.yml/badge.svg)](https://github.com/prusuino/ha_swiss_waters/actions/workflows/validate.yml)
 [![Tests](https://github.com/prusuino/ha_swiss_waters/actions/workflows/tests.yml/badge.svg)](https://github.com/prusuino/ha_swiss_waters/actions/workflows/tests.yml)
@@ -46,8 +46,8 @@ This integration queries LINDAS for all stations within a configurable radius ar
 | `sensor.swiss_waters_<station>_water_level_<entry>` | Water level (m a.s.l.). |
 | `sensor.swiss_waters_<station>_discharge_<entry>` | Discharge (m³/s). Rivers only — lakes don't report discharge. |
 | `sensor.swiss_waters_<station>_danger_level_<entry>` | Official flood danger level (1–5), with the localized FOEN danger scale as an attribute. |
-| `sensor.swiss_waters_<station>_trend_<entry>` | Whether the water is `rising`, `steady` or `falling`: the newest water level against the one of about an hour before (the discharge at a station without a level). Attributes: `trend_text` in your language, `based_on`, `change_per_hour`, and the trend of each measure (`water_level`, `discharge`, `temperature`). The level, discharge and temperature sensors carry `trend` and `change_per_hour` as well. See [Trend](#trend). |
-| `geo_location.<station name>` — see [Addressing the map markers](#addressing-the-map-markers) | One map marker per station. State = distance from the entry's location (km; the home location for a favorite). The map label shows the current water temperature, refreshed on every update; the marker goes unavailable while the data source is unreachable, and its measured values are blank once the station's latest reading is older than the freshness limit (see [Notes](#notes)). Attributes: temperature, water level, discharge, danger level, water body, station ID, measurement time. |
+| `sensor.swiss_waters_<station>_trend_<entry>` | Whether the water is `rising`, `steady` or `falling`: the newest water level against the one of about an hour before (the discharge at a station without a level). Attributes: `trend_text` in your language, `based_on`, `change_per_hour`, and the trend of each measure (`water_level`, `discharge`, `temperature`). The level, discharge and temperature sensors carry `trend` and `change_per_hour` as well. See [Trend](https://github.com/prusuino/ha_swiss_waters#trend). |
+| `geo_location.<station name>` — see [Addressing the map markers](https://github.com/prusuino/ha_swiss_waters#addressing-the-map-markers) | One map marker per station. State = distance from the entry's location (km; the home location for a favorite). The map label shows the current water temperature, refreshed on every update; the marker goes unavailable while the data source is unreachable, and its measured values are blank once the station's latest reading is older than the freshness limit (see [Notes](https://github.com/prusuino/ha_swiss_waters#notes)). Attributes: temperature, water level, discharge, danger level, water body, station ID, measurement time. |
 
 `<station>` is the FOEN station number, `<entry>` the last four characters of the config entry's id in lower case — it keeps the sensors of two entries apart when the same station is part of a favorite and of a radius overview. Home Assistant applies these ids when it registers an entity for the first time; sensors created by a version before 1.5.0 keep the id they already have. Each sensor carries the station ID, water body, measurement time, and distance from your configured location as attributes. Data is refreshed every 10 minutes — the same cadence as the source.
 
@@ -101,7 +101,7 @@ Two additional setup modes cover the ~215 official Swiss bathing sites — again
 
 **The quality class is not a live reading.** The cantons sample during the season and report to the FOEN afterwards, so the published assessment always lags the running season. The integration makes that explicit: the entity name says "seasonal assessment", the attributes carry a plain-text note and `live: false`, and the separate "Last sampling" sensor shows exactly how old the assessment is. Only the lake temperatures are live. A site without a sample in the four-season assessment period has no assessment: its quality and last-sampling sensors are unavailable until the FOEN publishes one.
 
-The [dashboard strategy](#dashboard) gives every site a section of its own; a tile card per site works just as well if you build your own dashboard — see [Building it yourself](#building-it-yourself) for an example.
+The [dashboard strategy](https://github.com/prusuino/ha_swiss_waters#dashboard) gives every site a section of its own; a tile card per site works just as well if you build your own dashboard — see [Building it yourself](https://github.com/prusuino/ha_swiss_waters#building-it-yourself) for an example.
 
 ## Lakes from the lake model
 
@@ -210,7 +210,7 @@ The integration is listed in the Marketplace default catalog (formerly the HACS 
    - **Favorite a single station:** pick one station by name from the searchable dropdown (e.g. "Aare – Bern, Schönau") — independent of any location, useful for your favorite swimming river.
    - **Bathing sites within a radius:** every official bathing site around a location, plus the Zurich lake stations when they lie inside the radius. The wizard checks that the radius contains at least one site.
    - **Single favourite bathing site:** one bathing site picked by name — the Zurich lake stations Tiefenbrunnen and Mythenquai are in that list as well.
-   - **Lake from the lake model:** one lake picked by name, with its calculated water temperature and forecast — see [Lakes from the lake model](#lakes-from-the-lake-model). The lake nearest to your home is suggested.
+   - **Lake from the lake model:** one lake picked by name, with its calculated water temperature and forecast — see [Lakes from the lake model](https://github.com/prusuino/ha_swiss_waters#lakes-from-the-lake-model). The lake nearest to your home is suggested.
 3. Done. Add the integration again for further favorites or another radius — every entry is independent, and all modes combine freely.
 
 **Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Waters (BAFU)** and choose **Reconfigure**: an overview takes a new location or radius, a favorite takes another station or bathing site, a lake entry another lake. Stations and sites that stay selected keep their entities and history; those that drop out are removed with their devices, new ones are added after the reload.
@@ -259,7 +259,7 @@ View titles follow your Home Assistant language (German, English, French, Italia
 
 The strategy also appears under **+ Add dashboard** as *Swiss Waters*, which does the same thing without the raw editor.
 
-Everything the strategy produces is a normal Home Assistant dashboard. If you would rather arrange things yourself, build your own dashboard with the entities above — see [Building it yourself](#building-it-yourself). The strategy is an offer, not a requirement.
+Everything the strategy produces is a normal Home Assistant dashboard. If you would rather arrange things yourself, build your own dashboard with the entities above — see [Building it yourself](https://github.com/prusuino/ha_swiss_waters#building-it-yourself). The strategy is an offer, not a requirement.
 
 ### Adjusting the strategy
 
@@ -371,7 +371,7 @@ This integration is provided **as-is, without any warranty**. Data is retrieved 
 
 ## License
 
-Source code: MIT — see [LICENSE](LICENSE).
+Source code: MIT — see [LICENSE](https://github.com/prusuino/ha_swiss_waters/blob/main/LICENSE).
 
 ## Related integrations
 
