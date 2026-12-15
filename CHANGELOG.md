@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.11.2 — 2026-12-15
+
+- **README rewritten.** Short highlights at the top, the features as chapters of their own before the installation, then automations and troubleshooting. All links are full links, so they also work where the README is shown outside GitHub.
+- Nothing changes in how the integration works.
+
 ## 1.11.1 — 2026-12-11
 
 - **Fixed: a false notice "favourite station no longer listed".** A station can be missing from a single answer of the FOEN while its reading is being rewritten; the notice under Repairs appeared at once and stayed until the next refresh. It now appears only when the station has been missing for an hour, and still goes away as soon as the station is listed again.
