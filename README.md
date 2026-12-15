@@ -20,17 +20,20 @@ Want to know whether the Aare is warm enough for a swim, or keep an eye on the f
 
 ## Highlights
 
-- **About 230 federal measuring stations**: water level and discharge of Swiss rivers and lakes, water temperature at about 84 of them, refreshed every 10 minutes from the FOEN's data on LINDAS — no account or key.
-- **Flood danger at a glance**: the official danger level 1–5 per station.
-- **Rising or falling**: a trend per station — rising, steady or falling — from the readings of the last hour, and the change per hour on the level, discharge and temperature sensors.
-- **Overview or favorite**: all stations within a radius of a location, or a single station picked by name — the modes combine freely.
-- **On the map**: one marker per station, labelled with the current water temperature.
-- **Bathing sites**: about 215 official sites with their water-quality class, plus the live temperature of two Lake Zurich stations.
-- **86 lakes with a forecast**: surface water temperature now and for the next four to five days, ice thickness and thermocline depth from the Alplakes lake model of Eawag — calculated values, clearly marked as such.
-- **Built for the automation editor**: triggers (flood danger level reached; water temperature, level or discharge crossed a threshold), conditions (danger level at least / below) and a flood notification blueprint — no templates needed.
-- **A dashboard without building one**: the bundled strategy brings Map, Stations, Bathing sites and Lakes views.
-- **Honest about age**: a reading older than the freshness limit is no longer shown as current.
-- **Set up in a minute**: starts from your Home Assistant location or a station name; German, English, French and Italian; diagnostics download with your coordinates redacted.
+- **About 230 federal measuring stations**: water level and discharge, water temperature at about 84 of them, every 10 minutes
+- **Flood danger at a glance**: the official danger level 1 to 5 per station
+- **Rising or falling**: a trend per station from the readings of the last hour
+- **Bathing sites**: about 215 official sites with their water-quality class, plus the live temperature of two Lake Zurich stations
+- **86 lakes with a forecast**: calculated water temperature for the next four to five days, ice thickness and thermocline depth
+- **Overview or favorite**: all stations within a radius of a location, or a single station picked by name
+- **On the map**: one marker per station, labelled with the current water temperature
+- **For automations**: four triggers, two conditions and a flood notification blueprint, no templates needed
+
+![Stations view of the dashboard, one section per station with water temperature, water level, discharge, flood danger level and trend](docs/dashboard-stations.png)
+
+[![Open in Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=prusuino&repository=ha_swiss_waters&category=integration)
+
+A reading older than the freshness limit is no longer shown as current, and the values of the lake model are marked as calculated. The bundled dashboard strategy brings Map, Stations, Bathing sites and Lakes views. Setup starts from your Home Assistant location or a station name, and names are in German, English, French and Italian.
 
 ## Background
 
@@ -181,45 +184,18 @@ conditions:
       level: 3
 ```
 
-## Language
+**Tell me when the river starts to rise** (state trigger on the [trend](https://github.com/prusuino/ha_swiss_waters#trend) sensor of a station):
 
-Entity names, device info, and the config flow adapt automatically to your Home Assistant language setting — German, English, French, and Italian are supported, with English as the fallback.
-
-## Installation
-
-### Home Assistant Marketplace (recommended)
-
-1. Open **Settings → Marketplace** (Home Assistant 2026.11 or newer; on older versions open **HACS**), search for **"Swiss Waters"** and download it — or use the button, which opens the integration directly in your Marketplace:
-
-   [![Open in Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=prusuino&repository=ha_swiss_waters&category=integration)
-
-2. Restart Home Assistant.
-
-The integration is listed in the Marketplace default catalog (formerly the HACS default store), so no custom repository is needed.
-
-### Manual
-
-1. Copy the `custom_components/swiss_waters` folder into your Home Assistant `config/custom_components/` directory.
-2. Restart Home Assistant.
-
-## Setup
-
-1. Go to **Settings → Devices & Services → Add Integration**.
-2. Search for **"Swiss Waters (BAFU)"** and choose a mode:
-   - **Radius overview:** all stations within a radius around a location (latitude/longitude default to your Home Assistant home location).
-   - **Favorite a single station:** pick one station by name from the searchable dropdown (e.g. "Aare – Bern, Schönau") — independent of any location, useful for your favorite swimming river.
-   - **Bathing sites within a radius:** every official bathing site around a location, plus the Zurich lake stations when they lie inside the radius. The wizard checks that the radius contains at least one site.
-   - **Single favourite bathing site:** one bathing site picked by name — the Zurich lake stations Tiefenbrunnen and Mythenquai are in that list as well.
-   - **Lake from the lake model:** one lake picked by name, with its calculated water temperature and forecast — see [Lakes from the lake model](https://github.com/prusuino/ha_swiss_waters#lakes-from-the-lake-model). The lake nearest to your home is suggested.
-3. Done. Add the integration again for further favorites or another radius — every entry is independent, and all modes combine freely.
-
-**Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Waters (BAFU)** and choose **Reconfigure**: an overview takes a new location or radius, a favorite takes another station or bathing site, a lake entry another lake. Stations and sites that stay selected keep their entities and history; those that drop out are removed with their devices, new ones are added after the reload.
+```yaml
+triggers:
+  - trigger: state
+    entity_id: sensor.swiss_waters_2135_trend_xrxp
+    to: rising
+```
 
 ## Dashboard
 
 The integration ships a **dashboard strategy**: a recipe Home Assistant renders in the browser, rather than a dashboard written into your configuration. Nothing is stored, nothing is overwritten, and the result follows your setup — add a station or a bathing site and it appears on the next page load; delete an entry and it is gone, with no leftover card.
-
-![Stations view of the dashboard, one section per station with water temperature, water level, discharge, flood danger level and trend](docs/dashboard-stations.png)
 
 ### Adding the strategy as a resource
 
@@ -335,11 +311,58 @@ The integration never creates or modifies a dashboard on your behalf — the str
 
 > **Note:** the station entities are hidden by default so they don't flood Home Assistant's auto-generated overview map. This only affects entities the first time they are registered; the Map card — in the strategy as well as in the snippet above — finds them regardless, because it selects them by source.
 
+## Language
+
+Entity names, device info, and the config flow adapt automatically to your Home Assistant language setting — German, English, French, and Italian are supported, with English as the fallback.
+
+## Installation
+
+### Home Assistant Marketplace (recommended)
+
+1. Open **Settings → Marketplace** (Home Assistant 2026.11 or newer; on older versions open **HACS**), search for **"Swiss Waters"** and download it — or use the button, which opens the integration directly in your Marketplace:
+
+   [![Open in Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=prusuino&repository=ha_swiss_waters&category=integration)
+
+2. Restart Home Assistant.
+
+The integration is listed in the Marketplace default catalog (formerly the HACS default store), so no custom repository is needed.
+
+### Manual
+
+1. Copy the `custom_components/swiss_waters` folder into your Home Assistant `config/custom_components/` directory.
+2. Restart Home Assistant.
+
+## Setup
+
+1. Go to **Settings → Devices & Services → Add Integration**.
+2. Search for **"Swiss Waters (BAFU)"** and choose a mode:
+   - **Radius overview:** all stations within a radius around a location (latitude/longitude default to your Home Assistant home location).
+   - **Favorite a single station:** pick one station by name from the searchable dropdown (e.g. "Aare – Bern, Schönau") — independent of any location, useful for your favorite swimming river.
+   - **Bathing sites within a radius:** every official bathing site around a location, plus the Zurich lake stations when they lie inside the radius. The wizard checks that the radius contains at least one site.
+   - **Single favourite bathing site:** one bathing site picked by name — the Zurich lake stations Tiefenbrunnen and Mythenquai are in that list as well.
+   - **Lake from the lake model:** one lake picked by name, with its calculated water temperature and forecast — see [Lakes from the lake model](https://github.com/prusuino/ha_swiss_waters#lakes-from-the-lake-model). The lake nearest to your home is suggested.
+3. Done. Add the integration again for further favorites or another radius — every entry is independent, and all modes combine freely.
+
+**Changing an entry later.** Open the entry's menu (⋮) under **Settings → Devices & services → Swiss Waters (BAFU)** and choose **Reconfigure**: an overview takes a new location or radius, a favorite takes another station or bathing site, a lake entry another lake. Stations and sites that stay selected keep their entities and history; those that drop out are removed with their devices, new ones are added after the reload.
+
 ## Removal
 
 1. **Settings → Devices & services → Swiss Waters (BAFU)**, open the entry's menu (⋮) and choose **Delete**; repeat for every radius and favorite. The entities, their history and the devices go with the entry.
 2. If you use the bundled dashboard strategy, delete that dashboard under **Settings → Dashboards**.
 3. Remove the integration itself in the **Marketplace** (or HACS), then restart Home Assistant. With a manual installation, delete `custom_components/swiss_waters` instead.
+
+## Troubleshooting
+
+- **Sensors or map markers are "unavailable".** The data service could not be reached, or the station's latest reading is older than 6 hours and is no longer shown as current. They return on their own with the next current reading (see [Notes](https://github.com/prusuino/ha_swiss_waters#notes)).
+- **The trend reads "unknown".** The trend is built from the readings the integration has seen. After a restart of Home Assistant it needs half an hour of readings (see [Trend](https://github.com/prusuino/ha_swiss_waters#trend)).
+- **My station has no temperature or no discharge sensor.** Sensors are only created for the measures a station reports: only about a third of the network has temperature probes, and lake stations have no discharge (see [Notes](https://github.com/prusuino/ha_swiss_waters#notes)).
+- **The bathing water temperature is unavailable.** The source of the two Lake Zurich stations often serves its newest record a few hours behind; beyond 6 hours the sensor is unavailable rather than showing an old reading as live (see [Bathing sites](https://github.com/prusuino/ha_swiss_waters#bathing-sites)).
+- **Quality class and last sampling of a bathing site are unavailable.** The site has no sample in the four-season assessment period, so it has no assessment until the FOEN publishes one (see [Bathing sites](https://github.com/prusuino/ha_swiss_waters#bathing-sites)).
+- **Thermocline depth or tomorrow's water temperature of a lake is "unknown".** The thermocline is unknown while the lake is mixed from top to bottom, as in winter; tomorrow's temperature while the model does not reach the end of tomorrow (see [Lakes from the lake model](https://github.com/prusuino/ha_swiss_waters#lakes-from-the-lake-model)).
+- **The stations are not on my map.** The markers are hidden from Home Assistant's auto-generated overview map. A map card that selects them by source shows them (see [Addressing the map markers](https://github.com/prusuino/ha_swiss_waters#addressing-the-map-markers)).
+- **The dashboard strategy is not offered under + Add dashboard.** Its file is not registered as a dashboard resource yet; that one-time step is left to you (see [Adding the strategy as a resource](https://github.com/prusuino/ha_swiss_waters#adding-the-strategy-as-a-resource)).
+- **A repair notice names a favorite station or bathing site.** It is no longer in the FOEN list. The notice disappears on its own once it is listed again; if it is gone for good, delete its device under **Settings → Devices & services** (see [Notes](https://github.com/prusuino/ha_swiss_waters#notes)).
+- **Something else.** Switch on debug logging on the integration's page (**Enable debug logging**), reproduce the problem, switch it off again and attach the log together with the entry's **Download diagnostics** file to an [issue](https://github.com/prusuino/ha_swiss_waters/issues). Coordinates and distances are redacted; entity ids and names can contain a place name.
 
 ## Quality scale
 
