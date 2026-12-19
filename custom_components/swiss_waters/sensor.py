@@ -37,12 +37,13 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
 from .bathing import QUALITY_CLASSES
-from .const import ATTRIBUTION, BATHING_ATTRIBUTION, DOMAIN, LAKE_ATTRIBUTION
+from .const import ATTRIBUTION, BATHING_ATTRIBUTION, DOMAIN, LAKE_ATTRIBUTION, WIEWARM_ATTRIBUTION
 from .coordinator import SwissWatersCoordinator
 from .device import bathing_device_info, entry_suffix, lake_device_info, station_device_info
 from .localization import bathing_quality_text, danger_scale, t
 from .trend import MEASURES as TREND_MEASURES
 from .trend import TRENDS, station_trend
+from .wiewarm import is_wiewarm
 
 # The coordinator fetches the data; entities never call the services themselves.
 PARALLEL_UPDATES = 0
@@ -347,15 +348,15 @@ class SwissBathingQualitySensor(CoordinatorEntity, SensorEntity):
 
 
 class SwissBathingTemperatureSensor(CoordinatorEntity, SensorEntity):
-    """Live bathing water temperature of a lake station.
+    """Bathing water temperature of a lake station or of a basin of wiewarm.ch.
 
-    Unavailable once the station's latest reading is older than
-    BATHING_TEMP_MAX_AGE, so a station that went silent is not shown with a
-    stale temperature as if it were live.
+    Unavailable once the latest reading is older than the limit of its
+    source (BATHING_TEMP_MAX_AGE, WIEWARM_MAX_AGE), so a station that went
+    silent, or a bath that stopped reporting, is not shown with a stale
+    temperature as if it were current.
     """
 
     _attr_has_entity_name = True
-    _attr_attribution = BATHING_ATTRIBUTION
     _attr_device_class = SensorDeviceClass.TEMPERATURE
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
@@ -366,6 +367,8 @@ class SwissBathingTemperatureSensor(CoordinatorEntity, SensorEntity):
         super().__init__(coordinator)
         self._site_id = site["site_id"]
         self._attr_unique_id = f"{entry.entry_id}_{self._site_id}_water_temperature"
+        self._wiewarm = is_wiewarm(self._site_id)
+        self._attr_attribution = WIEWARM_ATTRIBUTION if self._wiewarm else BATHING_ATTRIBUTION
         self.entity_id = (
             f"sensor.swiss_waters_bathing_{slugify(self._site_id)}_temperature_{entry_suffix(entry)}"
         )
@@ -386,6 +389,18 @@ class SwissBathingTemperatureSensor(CoordinatorEntity, SensorEntity):
     @property
     def extra_state_attributes(self):
         site = self._site()
+        if self._wiewarm:
+            return {
+                "site_id": self._site_id,
+                "measurement_time": site.get("measurement_time"),
+                "distance_km": site.get("distance_km"),
+                "bath": site.get("bath"),
+                "basin": site.get("basin"),
+                "place": site.get("place"),
+                "kind": site.get("kind"),
+                "status": site.get("status"),
+                "source": "wiewarm.ch",
+            }
         return {
             "site_id": self._site_id,
             "air_temperature": site.get("air_temperature"),

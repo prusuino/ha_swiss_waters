@@ -61,7 +61,7 @@ async def test_bathing_radius_setup(hass: HomeAssistant, enable_custom_integrati
         assert result["errors"] == {"base": "no_sites"}
         result = await hass.config_entries.flow.async_configure(result["flow_id"], BERN)
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["data"] == {CONF_MODE: MODE_BATHING_RADIUS, **BERN, CONF_RADIUS_KM: 10.0, CONF_BATHING_SITES: []}
+    assert result["data"] == {CONF_MODE: MODE_BATHING_RADIUS, **BERN, CONF_RADIUS_KM: 10.0, CONF_BATHING_SITES: [], "wiewarm": True}
     assert result["result"].unique_id == "bathing_radius_46.95_7.45_10.0"
 
 

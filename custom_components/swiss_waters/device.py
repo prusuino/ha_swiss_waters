@@ -43,7 +43,7 @@ def bathing_device_info(hass: HomeAssistant, entry: ConfigEntry, site: dict) -> 
         identifiers={(DOMAIN, f"{entry.entry_id}_{site['site_id']}")},
         sw_version=VERSION,
         name=site.get("name") or site["site_id"],
-        manufacturer=t("manufacturer", hass),
+        manufacturer=site.get("source") or t("manufacturer", hass),
         model=t("bathing_model", hass),
         entry_type=DeviceEntryType.SERVICE,
     )

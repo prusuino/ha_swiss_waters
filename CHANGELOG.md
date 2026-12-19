@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.12.0 — 2026-12-19
+
+- **New: how warm is the pool?** The bathing sites can now include the baths that report their water temperature to [wiewarm.ch](https://www.wiewarm.ch): outdoor and indoor pools, lake and river baths, about 180 baths with some 360 basins. Each basin becomes a device with a *Bathing water temperature* sensor and the attributes `bath`, `basin`, `place`, `kind`, `status` and `measurement_time`.
+- **A choice at setup.** A radius overview of bathing sites has a new switch, *Pool, lake and river temperatures of wiewarm.ch*: on for a new overview, off for an existing one until you switch it on under **Reconfigure**. In the list of single favourite bathing sites the baths appear marked *(wiewarm.ch)*.
+- **Honest about age.** The values are entered by the baths and by volunteers, usually once a day in the season. A temperature older than two days is not shown as current: the sensor turns unavailable. An overview takes up a basin once it has reported within the last 30 days, so a pool closed for the winter appears by itself when it opens.
+- The data of wiewarm.ch is licensed CC BY-SA 3.0 and credited on these sensors. If wiewarm.ch cannot be reached, the official bathing sites go on unchanged.
+
 ## 1.11.2 — 2026-12-15
 
 - **README rewritten.** Short highlights at the top, the features as chapters of their own before the installation, then automations and troubleshooting. All links are full links, so they also work where the README is shown outside GitHub.

@@ -29,6 +29,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
+from homeassistant.util import dt as dt_util
 
 from .const import (
     BATHING_TEMP_STATIONS,
@@ -41,6 +42,7 @@ from .const import (
     CONF_RADIUS_KM,
     CONF_STATION,
     CONF_STATIONS,
+    CONF_WIEWARM,
     DEFAULT_RADIUS_KM,
     DOMAIN,
     MODE_BATHING_FAVORITE,
@@ -50,6 +52,7 @@ from .const import (
     MODE_RADIUS,
 )
 from .bathing import async_fetch_sites
+from . import wiewarm as wiewarm_source
 from .coordinator import async_fetch_stations, haversine_km
 from .lake_list import LAKES
 from .lakes import async_fetch_lake, lake_name, nearest_lake, sort_key
@@ -75,11 +78,15 @@ def _bathing_site_ids_within(
     sites: dict[str, dict], lat: float, lon: float, radius_km: float
 ) -> set[str]:
     """Ids of the bathing sites inside the radius — the official sites plus
-    the Zurich lake stations, which the coordinator includes the same way."""
+    the Zurich lake stations, which the coordinator includes the same way.
+    Basins of wiewarm.ch are passed in with the sites when they are wanted;
+    one without coordinates cannot lie inside a radius."""
     ids = {
         site_id
         for site_id, site in sites.items()
-        if haversine_km(lat, lon, site["latitude"], site["longitude"]) <= radius_km
+        if site.get("latitude") is not None
+        and site.get("longitude") is not None
+        and haversine_km(lat, lon, site["latitude"], site["longitude"]) <= radius_km
     }
     ids |= {
         f"wapo_{code}"
@@ -156,6 +163,13 @@ def _radius_schema(defaults: Mapping[str, Any]) -> vol.Schema:
     )
 
 
+def _bathing_radius_schema(defaults: Mapping[str, Any]) -> vol.Schema:
+    """The radius form with the choice of the wiewarm.ch temperatures."""
+    return _radius_schema(defaults).extend(
+        {vol.Required(CONF_WIEWARM, default=defaults[CONF_WIEWARM]): selector.BooleanSelector()}
+    )
+
+
 def _picker_schema(
     key: str, options: list[selector.SelectOptionDict], default: str | None
 ) -> vol.Schema:
@@ -183,6 +197,7 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
         # Picker lists, fetched once per flow (see _async_station_list).
         self._stations: dict[str, dict] = {}
         self._sites: dict[str, dict] = {}
+        self._basins: dict[str, dict] | None = None
 
     # ------------------------------------------------------------------ lists
 
@@ -213,12 +228,30 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._sites = {}
         return self._sites
 
-    def _all_bathing_sites(self, official_sites: dict[str, dict]) -> dict[str, dict]:
-        """Official sites plus the live lake stations, for the picker."""
+    async def _async_basin_list(self) -> dict[str, dict]:
+        """The basins of wiewarm.ch. Without them the official sites are
+        still offered: an outage there is logged and otherwise ignored."""
+        if self._basins is None:
+            try:
+                self._basins = await wiewarm_source.async_fetch_wiewarm(self.hass)
+            except Exception as err:  # noqa: BLE001 - the picker works without them
+                _LOGGER.warning("wiewarm.ch basin list unavailable: %s", err)
+                return {}
+        return self._basins
+
+    def _all_bathing_sites(
+        self, official_sites: dict[str, dict], basins: dict[str, dict] | None = None
+    ) -> dict[str, dict]:
+        """Official sites plus the live lake stations and the basins of
+        wiewarm.ch that reported this year or last, for the picker."""
         all_sites = dict(official_sites)
         for code, station in BATHING_TEMP_STATIONS.items():
             site_id = f"wapo_{code}"
             all_sites[site_id] = {**station, "site_id": site_id}
+        since = str(dt_util.now().year - 1)
+        for site_id, basin in (basins or {}).items():
+            if basin["measurement_time"][:4] >= since:
+                all_sites[site_id] = {**basin, "name": f"{basin['name']} (wiewarm.ch)"}
         return all_sites
 
     # --------------------------------------------------------------- commit
@@ -441,6 +474,7 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
             lat = user_input[CONF_LATITUDE]
             lon = user_input[CONF_LONGITUDE]
             radius = user_input[CONF_RADIUS_KM]
+            wiewarm = bool(user_input.get(CONF_WIEWARM))
             await self._async_claim(
                 f"bathing_radius_{round(lat, 2)}_{round(lon, 2)}_{radius}", entry
             )
@@ -450,6 +484,8 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
             if not sites:
                 errors["base"] = "cannot_connect"
             else:
+                if wiewarm:
+                    sites = {**sites, **await self._async_basin_list()}
                 site_ids = _bathing_site_ids_within(sites, lat, lon, radius)
                 if not site_ids:
                     errors["base"] = "no_sites"
@@ -464,6 +500,7 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
                             CONF_LONGITUDE: lon,
                             CONF_RADIUS_KM: radius,
                             CONF_BATHING_SITES: [],
+                            CONF_WIEWARM: wiewarm,
                         },
                         keep_ids=site_ids,
                     ),
@@ -471,11 +508,14 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
                 )
 
         defaults: Mapping[str, Any] = entry.data if entry else {}
-        schema = _radius_schema(
+        schema = _bathing_radius_schema(
             {
                 CONF_LATITUDE: defaults.get(CONF_LATITUDE, self.hass.config.latitude),
                 CONF_LONGITUDE: defaults.get(CONF_LONGITUDE, self.hass.config.longitude),
                 CONF_RADIUS_KM: defaults.get(CONF_RADIUS_KM) or DEFAULT_RADIUS_KM,
+                # On by default for a new overview; an existing one keeps
+                # what it had, which is nothing before this choice existed.
+                CONF_WIEWARM: bool(defaults.get(CONF_WIEWARM)) if entry else True,
             }
         )
         if user_input is not None:
@@ -506,7 +546,7 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
         # The live lake stations are offered alongside the official sites.
         # They are merged in after the emptiness check below: an unreachable
         # LINDAS must not be masked by a picker that still lists two stations.
-        all_sites = self._all_bathing_sites(official_sites)
+        all_sites = self._all_bathing_sites(official_sites, await self._async_basin_list())
 
         if user_input is not None:
             site_id = user_input[CONF_BATHING_SITE]

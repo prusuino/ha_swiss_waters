@@ -26,16 +26,17 @@
       },
       "bathing_radius": {
         "title": "Swiss Waters (OFEV) — sites de baignade",
-        "description": "Chaque site de baignade officiel dans ce rayon devient un appareil avec sa qualité d'eau de baignade. La classe de qualité est l'évaluation saisonnière communiquée par les cantons (directive européenne sur les eaux de baignade), pas une mesure en direct. Les stations lacustres du rayon fournissent en plus la température de baignade en direct.",
+        "description": "Chaque site de baignade officiel dans ce rayon devient un appareil avec sa qualité d'eau de baignade. La classe de qualité est l'évaluation saisonnière communiquée par les cantons (directive européenne sur les eaux de baignade), pas une mesure en direct. Les stations lacustres du rayon fournissent en plus la température de baignade en direct. Avec l'interrupteur activé, les bains du rayon qui annoncent leurs valeurs à wiewarm.ch s'ajoutent avec leur température de l'eau : piscines en plein air et couvertes, bains de lac et de rivière. Ces valeurs sont saisies par les bains et par des bénévoles (projet communautaire, CC BY-SA 3.0), en général une fois par jour en saison ; un bain apparaît dès qu'il a annoncé une valeur au cours des 30 derniers jours.",
         "data": {
           "latitude": "Latitude",
           "longitude": "Longitude",
-          "radius_km": "Rayon"
+          "radius_km": "Rayon",
+          "wiewarm": "Températures des piscines, lacs et rivières de wiewarm.ch"
         }
       },
       "bathing_favorite": {
         "title": "Swiss Waters (OFEV) — site de baignade",
-        "description": "Choisissez un site de baignade par son nom — ajoutez à nouveau l'intégration pour d'autres favoris. Les stations du lac de Zurich (Tiefenbrunnen, Mythenquai) fournissent la température de baignade en direct.",
+        "description": "Choisissez un site de baignade par son nom — ajoutez à nouveau l'intégration pour d'autres favoris. Les stations du lac de Zurich (Tiefenbrunnen, Mythenquai) fournissent la température de baignade en direct. Les bains de wiewarm.ch (signalés comme tels) fournissent la température de l'eau annoncée par leurs exploitants ou par des bénévoles.",
         "data": {
           "bathing_site": "Site de baignade"
         }
@@ -65,16 +66,17 @@
       },
       "reconfigure_bathing_radius": {
         "title": "Modifier l'emplacement ou le rayon",
-        "description": "Modifie l'emplacement ou le rayon de cet aperçu. Les sites de baignade qui restent dans le rayon conservent leurs entités, identifiants et historique ; ceux qui en sortent sont supprimés avec leurs appareils, et les nouveaux sont ajoutés après le rechargement.",
+        "description": "Modifie l'emplacement ou le rayon de cet aperçu. Les sites de baignade qui restent dans le rayon conservent leurs entités, identifiants et historique ; ceux qui en sortent sont supprimés avec leurs appareils, et les nouveaux sont ajoutés après le rechargement. Avec l'interrupteur activé, les bains du rayon qui annoncent leurs valeurs à wiewarm.ch s'ajoutent avec leur température de l'eau : piscines en plein air et couvertes, bains de lac et de rivière. Ces valeurs sont saisies par les bains et par des bénévoles (projet communautaire, CC BY-SA 3.0), en général une fois par jour en saison ; un bain apparaît dès qu'il a annoncé une valeur au cours des 30 derniers jours.",
         "data": {
           "latitude": "Latitude",
           "longitude": "Longitude",
-          "radius_km": "Rayon"
+          "radius_km": "Rayon",
+          "wiewarm": "Températures des piscines, lacs et rivières de wiewarm.ch"
         }
       },
       "reconfigure_bathing_favorite": {
         "title": "Changer de site de baignade",
-        "description": "Choisis un autre site de baignade pour cette entrée. Les entités du site précédent sont supprimées avec son appareil ; le nouveau site reçoit les siennes.",
+        "description": "Choisis un autre site de baignade pour cette entrée. Les entités du site précédent sont supprimées avec son appareil ; le nouveau site reçoit les siennes. Les bains de wiewarm.ch (signalés comme tels) fournissent la température de l'eau annoncée par leurs exploitants ou par des bénévoles.",
         "data": {
           "bathing_site": "Site de baignade"
         }

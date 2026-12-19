@@ -26,16 +26,17 @@
       },
       "bathing_radius": {
         "title": "Swiss Waters (UFAM) — zone di balneazione",
-        "description": "Ogni zona di balneazione ufficiale entro questo raggio diventa un dispositivo con la sua qualità dell'acqua di balneazione. La classe di qualità è la valutazione stagionale comunicata dai cantoni (direttiva europea sulle acque di balneazione), non una misura in tempo reale. Le stazioni lacustri nel raggio forniscono inoltre la temperatura di balneazione in tempo reale.",
+        "description": "Ogni zona di balneazione ufficiale entro questo raggio diventa un dispositivo con la sua qualità dell'acqua di balneazione. La classe di qualità è la valutazione stagionale comunicata dai cantoni (direttiva europea sulle acque di balneazione), non una misura in tempo reale. Le stazioni lacustri nel raggio forniscono inoltre la temperatura di balneazione in tempo reale. Con l'interruttore attivo si aggiungono i bagni entro il raggio che comunicano i valori a wiewarm.ch, con la temperatura dell'acqua: piscine all'aperto e coperte, bagni di lago e di fiume. Questi valori sono inseriti dai bagni e da volontari (progetto comunitario, CC BY-SA 3.0), di solito una volta al giorno in stagione; un bagno compare non appena ha comunicato un valore negli ultimi 30 giorni.",
         "data": {
           "latitude": "Latitudine",
           "longitude": "Longitudine",
-          "radius_km": "Raggio"
+          "radius_km": "Raggio",
+          "wiewarm": "Temperature di piscine, laghi e fiumi di wiewarm.ch"
         }
       },
       "bathing_favorite": {
         "title": "Swiss Waters (UFAM) — zona di balneazione",
-        "description": "Scegli una zona di balneazione per nome — aggiungi di nuovo l'integrazione per altre preferite. Le stazioni del lago di Zurigo (Tiefenbrunnen, Mythenquai) forniscono la temperatura di balneazione in tempo reale.",
+        "description": "Scegli una zona di balneazione per nome — aggiungi di nuovo l'integrazione per altre preferite. Le stazioni del lago di Zurigo (Tiefenbrunnen, Mythenquai) forniscono la temperatura di balneazione in tempo reale. I bagni di wiewarm.ch (indicati come tali) forniscono la temperatura dell'acqua comunicata dai gestori o da volontari.",
         "data": {
           "bathing_site": "Zona di balneazione"
         }
@@ -65,16 +66,17 @@
       },
       "reconfigure_bathing_radius": {
         "title": "Modificare posizione o raggio",
-        "description": "Modifica la posizione o il raggio di questa panoramica. Le zone di balneazione che restano nel raggio mantengono entità, ID e cronologia; quelle che ne escono vengono rimosse con i loro dispositivi, le nuove vengono aggiunte dopo il ricaricamento.",
+        "description": "Modifica la posizione o il raggio di questa panoramica. Le zone di balneazione che restano nel raggio mantengono entità, ID e cronologia; quelle che ne escono vengono rimosse con i loro dispositivi, le nuove vengono aggiunte dopo il ricaricamento. Con l'interruttore attivo si aggiungono i bagni entro il raggio che comunicano i valori a wiewarm.ch, con la temperatura dell'acqua: piscine all'aperto e coperte, bagni di lago e di fiume. Questi valori sono inseriti dai bagni e da volontari (progetto comunitario, CC BY-SA 3.0), di solito una volta al giorno in stagione; un bagno compare non appena ha comunicato un valore negli ultimi 30 giorni.",
         "data": {
           "latitude": "Latitudine",
           "longitude": "Longitudine",
-          "radius_km": "Raggio"
+          "radius_km": "Raggio",
+          "wiewarm": "Temperature di piscine, laghi e fiumi di wiewarm.ch"
         }
       },
       "reconfigure_bathing_favorite": {
         "title": "Cambiare zona di balneazione",
-        "description": "Scegli un'altra zona di balneazione per questa voce. Le entità della zona precedente vengono rimosse con il suo dispositivo; la nuova riceve le proprie.",
+        "description": "Scegli un'altra zona di balneazione per questa voce. Le entità della zona precedente vengono rimosse con il suo dispositivo; la nuova riceve le proprie. I bagni di wiewarm.ch (indicati come tali) forniscono la temperatura dell'acqua comunicata dai gestori o da volontari.",
         "data": {
           "bathing_site": "Zona di balneazione"
         }

@@ -24,3 +24,19 @@ def bathing(enable_custom_integrations):
     a, b, c, d = fake.patches()
     with a, b, c, d:
         yield fake
+
+
+@pytest.fixture(autouse=True)
+def basins():
+    """The basins of wiewarm.ch: none unless a test puts some in."""
+    from unittest.mock import patch
+
+    listed: dict[str, dict] = {}
+
+    async def _fetch(hass):
+        if "error" in listed:
+            raise listed["error"]
+        return {k: dict(v) for k, v in listed.items()}
+
+    with patch("custom_components.swiss_waters.wiewarm.async_fetch_wiewarm", side_effect=_fetch):
+        yield listed

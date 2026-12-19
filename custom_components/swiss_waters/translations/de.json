@@ -26,16 +26,17 @@
       },
       "bathing_radius": {
         "title": "Swiss Waters (BAFU) — Badestellen",
-        "description": "Jede offizielle Badestelle in diesem Umkreis wird zu einem Gerät mit ihrer Badewasserqualität. Die Qualitätsklasse ist die von den Kantonen gemeldete Saisonbeurteilung (EU-Badegewässerrichtlinie), kein Live-Messwert. Seestationen im Umkreis liefern zusätzlich die Live-Badewassertemperatur.",
+        "description": "Jede offizielle Badestelle in diesem Umkreis wird zu einem Gerät mit ihrer Badewasserqualität. Die Qualitätsklasse ist die von den Kantonen gemeldete Saisonbeurteilung (EU-Badegewässerrichtlinie), kein Live-Messwert. Seestationen im Umkreis liefern zusätzlich die Live-Badewassertemperatur. Mit eingeschaltetem Schalter kommen die Bäder im Umkreis dazu, die an wiewarm.ch melden, mit ihrer Wassertemperatur: Frei- und Hallenbäder, See- und Flussbäder. Diese Werte tragen die Bäder und Freiwillige ein (Gemeinschaftsprojekt, CC BY-SA 3.0), in der Saison meist einmal am Tag; ein Bad erscheint, sobald es in den letzten 30 Tagen gemeldet hat.",
         "data": {
           "latitude": "Breitengrad",
           "longitude": "Längengrad",
-          "radius_km": "Umkreis"
+          "radius_km": "Umkreis",
+          "wiewarm": "Bad-, See- und Flusstemperaturen von wiewarm.ch"
         }
       },
       "bathing_favorite": {
         "title": "Swiss Waters (BAFU) — Badestelle",
-        "description": "Eine Badestelle nach Namen auswählen — Integration erneut hinzufügen für weitere Favoriten. Die Zürichsee-Stationen (Tiefenbrunnen, Mythenquai) liefern die Live-Badewassertemperatur.",
+        "description": "Eine Badestelle nach Namen auswählen — Integration erneut hinzufügen für weitere Favoriten. Die Zürichsee-Stationen (Tiefenbrunnen, Mythenquai) liefern die Live-Badewassertemperatur. Die Bäder von wiewarm.ch (so gekennzeichnet) liefern die Wassertemperatur, die ihre Betreiber oder Freiwillige melden.",
         "data": {
           "bathing_site": "Badestelle"
         }
@@ -65,16 +66,17 @@
       },
       "reconfigure_bathing_radius": {
         "title": "Standort oder Umkreis ändern",
-        "description": "Ändert Standort oder Umkreis dieser Übersicht. Badestellen, die im Umkreis bleiben, behalten ihre Entitäten, IDs und ihren Verlauf; Badestellen, die herausfallen, werden mit ihren Geräten entfernt, neue kommen nach dem Neuladen dazu.",
+        "description": "Ändert Standort oder Umkreis dieser Übersicht. Badestellen, die im Umkreis bleiben, behalten ihre Entitäten, IDs und ihren Verlauf; Badestellen, die herausfallen, werden mit ihren Geräten entfernt, neue kommen nach dem Neuladen dazu. Mit eingeschaltetem Schalter kommen die Bäder im Umkreis dazu, die an wiewarm.ch melden, mit ihrer Wassertemperatur: Frei- und Hallenbäder, See- und Flussbäder. Diese Werte tragen die Bäder und Freiwillige ein (Gemeinschaftsprojekt, CC BY-SA 3.0), in der Saison meist einmal am Tag; ein Bad erscheint, sobald es in den letzten 30 Tagen gemeldet hat.",
         "data": {
           "latitude": "Breitengrad",
           "longitude": "Längengrad",
-          "radius_km": "Umkreis"
+          "radius_km": "Umkreis",
+          "wiewarm": "Bad-, See- und Flusstemperaturen von wiewarm.ch"
         }
       },
       "reconfigure_bathing_favorite": {
         "title": "Badestelle ändern",
-        "description": "Wähle eine andere Badestelle für diesen Eintrag. Die Entitäten der bisherigen Badestelle werden mit ihrem Gerät entfernt; die neue bekommt ihre eigenen.",
+        "description": "Wähle eine andere Badestelle für diesen Eintrag. Die Entitäten der bisherigen Badestelle werden mit ihrem Gerät entfernt; die neue bekommt ihre eigenen. Die Bäder von wiewarm.ch (so gekennzeichnet) liefern die Wassertemperatur, die ihre Betreiber oder Freiwillige melden.",
         "data": {
           "bathing_site": "Badestelle"
         }

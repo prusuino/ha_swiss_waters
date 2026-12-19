@@ -56,6 +56,20 @@ BATHING_ASSESSMENT_YEARS = 4
 # dataset is picked up without a restart.
 BATHING_CUBE_MAX_AGE = timedelta(hours=24)
 
+# Bathing temperatures of wiewarm.ch (CC BY-SA 3.0): what the baths and
+# volunteers report, for pools, lakes and rivers. A community project, not
+# an authority. One request returns everything; it is shared between the
+# entries and read again once it is this old.
+WIEWARM_URL = "https://www.wiewarm.ch/api/v1/bad.json"
+WIEWARM_REFRESH_INTERVAL = timedelta(minutes=60)
+# Most baths report once a day, in the morning. Two days cover a missed day;
+# beyond that the temperature is not shown as current any more.
+WIEWARM_MAX_AGE = timedelta(hours=48)
+# A radius overview only takes up basins that reported within this time, so
+# that a bath closed for the winter, or one that stopped reporting years
+# ago, does not appear as a dead device. A favourite is always taken up.
+WIEWARM_ACTIVE_AGE = timedelta(days=30)
+
 # Lake model of Eawag (Alplakes, CC BY 4.0): calculated values, not readings.
 # The model publishes one value every three hours and is run again about
 # once a day, so the series is read every three hours and the entities are
@@ -76,6 +90,7 @@ CONF_STATION = "station"
 CONF_BATHING_SITES = "bathing_sites"
 CONF_BATHING_SITE = "bathing_site"
 CONF_LAKE = "lake"
+CONF_WIEWARM = "wiewarm"
 
 MODE_RADIUS = "radius"
 MODE_FAVORITE = "favorite"
@@ -91,6 +106,7 @@ BATHING_ATTRIBUTION = (
     "Water police Zurich (City of Zurich, Open Data)"
 )
 LAKE_ATTRIBUTION = "Data: Alplakes, Eawag (CC BY 4.0)"
+WIEWARM_ATTRIBUTION = "Data: www.wiewarm.ch and participating baths and individuals (CC BY-SA 3.0)"
 
 # The integration's own version, shown on the service card. Read from the
 # manifest so that a release never needs to touch two places.

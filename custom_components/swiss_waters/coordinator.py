@@ -37,11 +37,14 @@ from .const import (
     CONF_LONGITUDE,
     CONF_RADIUS_KM,
     CONF_STATIONS,
+    CONF_WIEWARM,
     DOMAIN,
     HYDRO_DIMENSION,
     HYDRO_MAX_AGE,
     LINDAS_QUERY_URL,
     UPDATE_INTERVAL_MINUTES,
+    WIEWARM_ACTIVE_AGE,
+    WIEWARM_MAX_AGE,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -277,7 +280,8 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
     assessment (see bathing.py); the Zurich lake temperatures are live. Each
     site record is flagged ``fresh``: a quality site when it has a sample
     within the assessment period, a lake station when its reading lies
-    within BATHING_TEMP_MAX_AGE.
+    within BATHING_TEMP_MAX_AGE, a basin of wiewarm.ch when its reading lies
+    within WIEWARM_MAX_AGE.
     """
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
@@ -292,6 +296,26 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
         self._cube_resolved: datetime | None = None
         self._empty_quality_logged = False
         self.issues = IssueReporter(hass, entry.entry_id)
+        # Basins of wiewarm.ch this entry has taken up: once shown, a basin
+        # stays (and turns unavailable) instead of vanishing when it pauses.
+        self._basins: set[str] = set()
+
+    async def _async_basins(self, favorites: set[str]) -> dict[str, dict]:
+        """The basins of wiewarm.ch, when this entry asks for them.
+
+        An outage of wiewarm.ch must not take the official data with it:
+        the basins are then simply missing, and their sensors unavailable.
+        """
+        from .wiewarm import async_fetch_wiewarm, is_wiewarm
+
+        wanted = self.config_entry.data.get(CONF_WIEWARM) or any(is_wiewarm(f) for f in favorites)
+        if not wanted:
+            return {}
+        try:
+            return await async_fetch_wiewarm(self.hass)
+        except (*_TRANSPORT_ERRORS, *_PARSE_ERRORS) as err:
+            _LOGGER.debug("wiewarm.ch unavailable: %s", err)
+            return {}
 
     async def _async_cube(self, now: datetime, force: bool = False) -> tuple[str, bool]:
         """IRI of the published bathing cube and whether it was resolved just now.
@@ -346,9 +370,16 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
         self.issues.clear("unreachable")
         # A favorite site that is no longer in the FOEN list (the lake
         # stations are fixed and never missing from the list itself).
+        basins = await self._async_basins(favorites)
         missing_sites = [
-            site_id for site_id in favorites if not site_id.startswith("wapo_") and site_id not in all_sites
+            site_id
+            for site_id in favorites
+            if not site_id.startswith(("wapo_", "wiewarm_")) and site_id not in all_sites
         ]
+        # A favourite basin that wiewarm.ch no longer lists (only judged
+        # when its list arrived at all).
+        if basins:
+            missing_sites += [f for f in favorites if f.startswith("wiewarm_") and f not in basins]
         if missing_sites:
             self.issues.raise_now("site_missing", {"site": ", ".join(missing_sites)})
         else:
@@ -393,6 +424,26 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
                 **station,
                 "distance_km": round(distance, 1),
                 "fresh": is_fresh(station.get("measurement_time"), BATHING_TEMP_MAX_AGE, now),
+            }
+
+        in_radius_basins = bool(data.get(CONF_WIEWARM)) and radius > 0
+        for site_id, basin in basins.items():
+            favorite = site_id in favorites
+            distance = None
+            if basin["latitude"] is not None and basin["longitude"] is not None:
+                distance = haversine_km(lat, lon, basin["latitude"], basin["longitude"])
+            if not favorite:
+                if not in_radius_basins or distance is None or distance > radius:
+                    continue
+                if site_id not in self._basins and not is_fresh(
+                    basin["measurement_time"], WIEWARM_ACTIVE_AGE, now
+                ):
+                    continue
+            self._basins.add(site_id)
+            sites[site_id] = {
+                **basin,
+                "distance_km": round(distance, 1) if distance is not None else None,
+                "fresh": is_fresh(basin["measurement_time"], WIEWARM_MAX_AGE, now),
             }
 
         return {"sites": sites, "count": len(sites)}
