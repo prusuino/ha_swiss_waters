@@ -29,7 +29,6 @@ from homeassistant.util import dt as dt_util
 from .issues import IssueReporter
 from .trend import Trends
 from .const import (
-    BATHING_CUBE_MAX_AGE,
     BATHING_TEMP_MAX_AGE,
     BATHING_UPDATE_INTERVAL_MINUTES,
     CONF_BATHING_SITES,
@@ -148,8 +147,10 @@ def _parse_bindings(
     modes combine. A station can appear in more than one row (e.g. separate
     river/lake observation graphs); rows are merged by taking the first
     non-null value per measure, preferring the row with the most recent
-    measurement time. The merged record is then flagged ``fresh`` when that
-    measurement time lies within HYDRO_MAX_AGE of ``now``.
+    measurement time; an older row only fills gaps while it lies within
+    HYDRO_MAX_AGE itself, or its values would pass as current. The merged
+    record is then flagged ``fresh`` when that measurement time lies within
+    HYDRO_MAX_AGE of ``now``.
     """
     favorites = favorite_ids or set()
     now = now or dt_util.utcnow()
@@ -192,9 +193,10 @@ def _parse_bindings(
             continue
         newer = (row["measurement_time"] or "") > (existing["measurement_time"] or "")
         base, other = (row, existing) if newer else (existing, row)
-        for key in ("temperature", "water_level", "discharge", "danger_level", "measurement_time"):
-            if base[key] is None:
-                base[key] = other[key]
+        if is_fresh(other["measurement_time"], HYDRO_MAX_AGE, now):
+            for key in ("temperature", "water_level", "discharge", "danger_level"):
+                if base[key] is None:
+                    base[key] = other[key]
         stations[station_id] = base
 
     for station in stations.values():
@@ -292,9 +294,8 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
             name=f"{DOMAIN}_bathing",
             update_interval=timedelta(minutes=BATHING_UPDATE_INTERVAL_MINUTES),
         )
-        self._cube: str | None = None
-        self._cube_resolved: datetime | None = None
         self._empty_quality_logged = False
+        self._quality_failed = False
         self.issues = IssueReporter(hass, entry.entry_id)
         # Basins of wiewarm.ch this entry has taken up: once shown, a basin
         # stays (and turns unavailable) instead of vanishing when it pauses.
@@ -317,30 +318,8 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
             _LOGGER.debug("wiewarm.ch unavailable: %s", err)
             return {}
 
-    async def _async_cube(self, now: datetime, force: bool = False) -> tuple[str, bool]:
-        """IRI of the published bathing cube and whether it was resolved just now.
-
-        The version is cached for BATHING_CUBE_MAX_AGE so a newly published
-        cube is picked up without a restart; ``force`` resolves it again
-        regardless, used when the cached version stopped returning rows.
-        """
-        from .bathing import async_latest_cube
-
-        expired = (
-            self._cube_resolved is None or now - self._cube_resolved > BATHING_CUBE_MAX_AGE
-        )
-        if force or self._cube is None or expired:
-            self._cube = await async_latest_cube(self.hass)
-            self._cube_resolved = now
-            return self._cube, True
-        return self._cube, False
-
     async def _async_update_data(self) -> dict:
-        from .bathing import (
-            async_fetch_quality,
-            async_fetch_sites,
-            async_fetch_temperatures,
-        )
+        from .bathing import async_fetch_assessment, async_fetch_temperatures
 
         data = self.config_entry.data
         lat = data[CONF_LATITUDE]
@@ -349,32 +328,37 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
         favorites = set(data.get(CONF_BATHING_SITES) or [])
         now = dt_util.utcnow()
 
-        try:
-            all_sites = await async_fetch_sites(self.hass)
-            cube, resolved_now = await self._async_cube(now)
-            quality = await async_fetch_quality(self.hass, cube)
-            if not quality and not resolved_now:
-                # A cached cube version that stopped returning rows was most
-                # likely withdrawn in favour of a newer one: resolve again.
-                cube, _ = await self._async_cube(now, force=True)
-                quality = await async_fetch_quality(self.hass, cube)
-            # Live lake temperatures are added when they fall inside the radius
-            # or were picked as favourites.
-            temperatures = await async_fetch_temperatures(self.hass)
-        except _TRANSPORT_ERRORS as err:
+        # The FOEN data is only needed for a radius or an official site, not
+        # for a favourite lake station or bath of wiewarm.ch.
+        official = radius > 0 or any(
+            not site_id.startswith(("wapo_", "wiewarm_")) for site_id in favorites
+        )
+        all_sites: dict[str, dict] = {}
+        quality: dict[str, dict] = {}
+        failure: tuple[str, str, Exception] | None = None
+        if official:
+            try:
+                all_sites, quality, cube = await async_fetch_assessment(self.hass)
+            except _TRANSPORT_ERRORS as err:
+                failure = ("bathing_unreachable", "FOEN bathing water data unreachable", err)
+            except _PARSE_ERRORS as err:
+                failure = ("bathing_unreadable", "FOEN bathing water data unreadable", err)
+        if failure:
             self.issues.failure("unreachable", {"host": "environment.ld.admin.ch"})
-            raise _failed("bathing_unreachable", "FOEN bathing water data unreachable", err) from err
-        except _PARSE_ERRORS as err:
-            self.issues.failure("unreachable", {"host": "environment.ld.admin.ch"})
-            raise _failed("bathing_unreadable", "FOEN bathing water data unreadable", err) from err
-        self.issues.clear("unreachable")
+        else:
+            self.issues.clear("unreachable")
+        # Live lake temperatures are added when they fall inside the radius
+        # or were picked as favourites.
+        temperatures = await async_fetch_temperatures(self.hass)
         # A favorite site that is no longer in the FOEN list (the lake
         # stations are fixed and never missing from the list itself).
         basins = await self._async_basins(favorites)
         missing_sites = [
             site_id
             for site_id in favorites
-            if not site_id.startswith(("wapo_", "wiewarm_")) and site_id not in all_sites
+            if not failure
+            and not site_id.startswith(("wapo_", "wiewarm_"))
+            and site_id not in all_sites
         ]
         # A favourite basin that wiewarm.ch no longer lists (only judged
         # when its list arrived at all).
@@ -382,10 +366,12 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
             missing_sites += [f for f in favorites if f.startswith("wiewarm_") and f not in basins]
         if missing_sites:
             self.issues.raise_now("site_missing", {"site": ", ".join(missing_sites)})
-        else:
+        elif not failure:
             self.issues.clear("site_missing")
 
-        if not quality:
+        if failure or not official:
+            pass  # nothing to say about the samples
+        elif not quality:
             if not self._empty_quality_logged:
                 _LOGGER.warning(
                     "The bathing water cube %s returned no samples; the quality "
@@ -446,4 +432,11 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
                 "fresh": is_fresh(basin["measurement_time"], WIEWARM_MAX_AGE, now),
             }
 
+        # An outage of the FOEN must not take the lake stations and the baths of
+        # wiewarm.ch with it; the refresh only fails when it leaves nothing.
+        if failure and not sites:
+            raise _failed(*failure) from failure[2]
+        if failure and not self._quality_failed:
+            _LOGGER.warning("%s: %s; the other bathing temperatures go on", failure[1], failure[2])
+        self._quality_failed = failure is not None
         return {"sites": sites, "count": len(sites)}

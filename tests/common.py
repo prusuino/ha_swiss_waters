@@ -101,10 +101,12 @@ class Bathing:
         self.temperatures: dict[str, dict] = {}
         self.cube = "https://environment.ld.admin.ch/foen/ubd01041prod/13"
         self.error: Exception | None = None
+        self.site_calls = 0
         self.cube_calls = 0
         self.quality_calls: list[str] = []
 
     async def _sites(self, hass):
+        self.site_calls += 1
         if self.error:
             raise self.error
         return {k: dict(v) for k, v in self.sites.items()}
@@ -142,10 +144,10 @@ async def setup_stations(hass: HomeAssistant, radius: float = 30, favorites: lis
     return entry
 
 
-async def setup_bathing(hass: HomeAssistant, radius: float = 10, favorites: list[str] | None = None) -> MockConfigEntry:
+async def setup_bathing(hass: HomeAssistant, radius: float = 10, favorites: list[str] | None = None, unique_id: str = "bathing") -> MockConfigEntry:
     hass.config.latitude, hass.config.longitude = HOME
     entry = MockConfigEntry(
-        domain=DOMAIN, unique_id="bathing", title="Bathing",
+        domain=DOMAIN, unique_id=unique_id, title="Bathing",
         data={CONF_MODE: MODE_BATHING_FAVORITE if favorites else MODE_BATHING_RADIUS, CONF_LATITUDE: HOME[0],
               CONF_LONGITUDE: HOME[1], CONF_RADIUS_KM: radius, CONF_BATHING_SITES: favorites or []},
     )

@@ -8,7 +8,6 @@ import aiohttp
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
-from homeassistant.util import dt as dt_util
 
 from custom_components.swiss_waters.const import DOMAIN
 
@@ -69,33 +68,68 @@ async def test_a_broken_sample_date_reads_unknown(hass: HomeAssistant, bathing: 
     assert quality.state == "unknown" and quality.attributes["quality_text"] is None
 
 
-async def test_the_cube_version_is_resolved_again_when_it_returns_nothing_or_gets_old(hass: HomeAssistant, bathing: Bathing, caplog) -> None:
+async def test_the_assessment_is_read_once_a_day_and_shared(hass: HomeAssistant, bathing: Bathing, freezer) -> None:
     entry = await setup_bathing(hass)
-    assert bathing.cube_calls == 1
     await refresh(hass, entry)
-    assert bathing.cube_calls == 1  # cached
+    second = await setup_bathing(hass, radius=150, unique_id="second")
+    assert (bathing.site_calls, bathing.cube_calls, len(bathing.quality_calls)) == (1, 1, 1)
+    assert hass.states.get(sensor_id(hass, second, "CH1", "quality")).state == "excellent"
 
-    # the cached version stopped returning rows: resolve again, once, and say so once
-    bathing.quality = {}
+    # after a day it is read again, from the version published by then
     bathing.cube = "https://environment.ld.admin.ch/foen/ubd01041prod/14"
+    freezer.tick(timedelta(hours=25))
     await refresh(hass, entry)
-    assert bathing.cube_calls == 2 and bathing.quality_calls[-1].endswith("/14")
-    assert caplog.text.count("returned no samples") == 1
-    await refresh(hass, entry)
-    assert caplog.text.count("returned no samples") == 1
-    assert hass.states.get(sensor_id(hass, entry, "CH1", "quality")).state == "unavailable"
+    assert (bathing.site_calls, bathing.cube_calls) == (2, 2)
+    assert bathing.quality_calls[-1].endswith("/14")
 
-    # after a day the version is looked up again
-    entry.runtime_data._cube_resolved = dt_util.utcnow() - timedelta(hours=25)
-    before = bathing.cube_calls
+
+async def test_a_cube_without_samples_is_not_kept(hass: HomeAssistant, bathing: Bathing, caplog) -> None:
+    quality, bathing.quality = bathing.quality, {}
+    entry = await setup_bathing(hass)
     await refresh(hass, entry)
-    assert bathing.cube_calls == before + 1
+    assert bathing.cube_calls == 2  # looked up again with every refresh
+    assert caplog.text.count("returned no samples") == 1  # and said once
+    assert hass.states.get(sensor_id(hass, entry, "CH1", "quality")).state == "unavailable"
+    bathing.quality = quality
+    await refresh(hass, entry)
+    assert hass.states.get(sensor_id(hass, entry, "CH1", "quality")).state == "excellent"
+
+
+async def test_a_favourite_lake_station_needs_nothing_of_the_foen(hass: HomeAssistant, bathing: Bathing) -> None:
+    bathing.error = aiohttp.ClientError("down")
+    bathing.temperatures = {"tiefenbrunnen": lake_station()}
+    entry = await setup_bathing(hass, radius=0, favorites=["wapo_tiefenbrunnen"])
+    assert bathing.site_calls == 0
+    assert hass.states.get(sensor_id(hass, entry, "wapo_tiefenbrunnen", "water_temperature")).state == "10.4"
+
+
+async def test_an_outage_of_the_foen_leaves_the_lake_temperature(hass: HomeAssistant, bathing: Bathing, freezer, caplog) -> None:
+    entry = await setup_bathing(hass, radius=0, favorites=["CH1", "wapo_tiefenbrunnen"])
+    bathing.error = aiohttp.ClientError("down")
+    bathing.temperatures = {"tiefenbrunnen": lake_station()}
+    await refresh(hass, entry)
+    assert hass.states.get(sensor_id(hass, entry, "CH1", "quality")).state == "excellent"  # read today
+    freezer.tick(timedelta(hours=25))
+    bathing.temperatures = {"tiefenbrunnen": lake_station()}
+    for _ in range(3):
+        await refresh(hass, entry)
+    assert hass.states.get(sensor_id(hass, entry, "wapo_tiefenbrunnen", "water_temperature")).state == "10.4"
+    assert hass.states.get(sensor_id(hass, entry, "CH1", "quality")).state == "unavailable"
+    assert caplog.text.count("the other bathing temperatures go on") == 1
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, f"unreachable_{entry.entry_id}") is not None
+    assert issues.async_get_issue(DOMAIN, f"site_missing_{entry.entry_id}") is None  # not known, not gone
+    bathing.error = None
+    await refresh(hass, entry)
+    assert hass.states.get(sensor_id(hass, entry, "CH1", "quality")).state == "excellent"
+    assert issues.async_get_issue(DOMAIN, f"unreachable_{entry.entry_id}") is None
 
 
 @pytest.mark.parametrize("error", [aiohttp.ClientError("down"), KeyError("results")])
-async def test_bathing_source_failures(hass: HomeAssistant, bathing: Bathing, error) -> None:
+async def test_bathing_source_failures(hass: HomeAssistant, bathing: Bathing, error, freezer) -> None:
     entry = await setup_bathing(hass)
     bathing.error = error
+    freezer.tick(timedelta(hours=25))
     for _ in range(3):
         await refresh(hass, entry)
     assert hass.states.get(sensor_id(hass, entry, "CH1", "quality")).state == "unavailable"
@@ -106,10 +140,11 @@ async def test_bathing_source_failures(hass: HomeAssistant, bathing: Bathing, er
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"unreachable_{entry.entry_id}") is None
 
 
-async def test_a_favourite_site_that_is_gone_raises_a_repair(hass: HomeAssistant, bathing: Bathing) -> None:
+async def test_a_favourite_site_that_is_gone_raises_a_repair(hass: HomeAssistant, bathing: Bathing, freezer) -> None:
     entry = await setup_bathing(hass, radius=0, favorites=["CH1", "CH404", "wapo_tiefenbrunnen"])
     issue = ir.async_get(hass).async_get_issue(DOMAIN, f"site_missing_{entry.entry_id}")
     assert issue.translation_placeholders == {"site": "CH404"}  # the lake stations are never "missing"
     bathing.sites["CH404"] = {"site_id": "CH404", "name": "Neu", "latitude": 46.9, "longitude": 7.4, "canton": "BE"}
+    freezer.tick(timedelta(hours=25))
     await refresh(hass, entry)
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"site_missing_{entry.entry_id}") is None

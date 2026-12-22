@@ -71,6 +71,16 @@ def test_bindings_merge_rows_prefer_newest_and_fill_gaps():
     assert bern["temperature"] == 9.0 and bern["discharge"] == 120.0 and bern["danger_level"] == 2
 
 
+def test_bindings_old_row_does_not_fill_the_gaps_of_a_current_one():
+    old = _row("2135", "Aare - Bern", 7.447, 46.948, "2026-08-01T10:00:00Z", temperature=22.5, danger=4)
+    undated = _row("2135", "Aare - Bern", 7.447, 46.948, None, discharge=900)
+    new = _row("2135", "Aare - Bern", 7.447, 46.948, "2026-11-09T07:40:00Z", level=502.3)
+    for rows in ([old, undated, new], [new, undated, old]):
+        bern = _parse_bindings(rows, 46.948, 7.447, 10.0, now=NOW)["2135"]
+        assert bern["fresh"] is True and bern["water_level"] == 502.3
+        assert (bern["temperature"], bern["danger_level"], bern["discharge"]) == (None, None, None)
+
+
 def test_bindings_stale_and_broken_rows():
     rows = [
         _row("2135", "Aare - Bern", 7.447, 46.948, "2026-11-08T07:40:00Z", temperature=9.0),

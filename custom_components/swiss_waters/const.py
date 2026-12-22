@@ -51,10 +51,11 @@ BATHING_TEMP_MAX_AGE = timedelta(hours=6)
 # this many years back; a site without a sample in that period has no
 # assessment, and its quality entities are unavailable.
 BATHING_ASSESSMENT_YEARS = 4
-# The published version of the bathing water cube is resolved again after
-# this long (and whenever a query comes back empty), so a newly published
-# dataset is picked up without a restart.
-BATHING_CUBE_MAX_AGE = timedelta(hours=24)
+# The bathing sites and their samples (completed seasons) are read again after
+# this long and shared between the entries; the published version of the cube
+# is resolved each time, so a newly published dataset is picked up without a
+# restart.
+BATHING_QUALITY_REFRESH_INTERVAL = timedelta(hours=24)
 
 # Bathing temperatures of wiewarm.ch (CC BY-SA 3.0): what the baths and
 # volunteers report, for pools, lakes and rivers. A community project, not

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.12.1 — 2026-12-22
+
+- **Fixed: a months-old reading could appear as current**, danger level included, when a station is listed twice in the FOEN data.
+- **Fixed: an outage of the FOEN bathing data also took down the lake and pool temperatures**, which come from other services.
+- **Far less traffic for bathing sites.** The seasonal quality data is read once a day and shared by all entries instead of every 30 minutes for each one, and not at all for a favourite that does not need it.
+
 ## 1.12.0 — 2026-12-19
 
 - **New: how warm is the pool?** The bathing sites can now include the baths that report their water temperature to [wiewarm.ch](https://www.wiewarm.ch): outdoor and indoor pools, lake and river baths, about 180 baths with some 360 basins. Each basin becomes a device with a *Bathing water temperature* sensor and the attributes `bath`, `basin`, `place`, `kind`, `status` and `measurement_time`.

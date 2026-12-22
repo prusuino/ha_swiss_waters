@@ -5,6 +5,7 @@ translation key."""
 from __future__ import annotations
 
 import json
+from datetime import timedelta
 from pathlib import Path
 
 import aiohttp
@@ -240,9 +241,10 @@ async def test_a_failed_station_update_is_translated(hass: HomeAssistant, source
         (TypeError("no list"), "bathing_unreadable", "FOEN bathing water data unreadable: no list"),
     ],
 )
-async def test_a_failed_bathing_update_is_translated(hass: HomeAssistant, bathing: Bathing, error, key: str, message: str) -> None:
+async def test_a_failed_bathing_update_is_translated(hass: HomeAssistant, bathing: Bathing, error, key: str, message: str, freezer) -> None:
     entry = await setup_bathing(hass)
     bathing.error = error
+    freezer.tick(timedelta(hours=25))  # the assessment is read once a day
     with pytest.raises(UpdateFailed) as raised:
         await entry.runtime_data._async_update_data()
     assert raised.value.translation_domain == DOMAIN

@@ -20,6 +20,7 @@ log-normally distributed sample values per season.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import statistics
@@ -27,17 +28,23 @@ from datetime import date
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 
 from .const import (
     BATHING_ASSESSMENT_YEARS,
     BATHING_CUBE_BASE,
+    BATHING_QUALITY_REFRESH_INTERVAL,
     BATHING_SITE_TERM_SET,
     BATHING_TEMP_STATIONS,
     BATHING_TEMP_URL,
+    DOMAIN,
     ENVIRONMENT_QUERY_URL,
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+_CACHE = f"{DOMAIN}_bathing_quality"
+_LOCK = f"{DOMAIN}_bathing_quality_lock"
 
 # EU Bathing Water Directive 2006/7/EC, Annex I — inland waters (cfu/100 ml).
 # excellent/good use the 95th percentile, sufficient the 90th percentile.
@@ -201,6 +208,29 @@ async def async_fetch_quality(hass: HomeAssistant, cube: str) -> dict[str, dict]
             "sample_count": sum(len(v) for v in site["samples"].values()),
         }
     return result
+
+
+async def async_fetch_assessment(
+    hass: HomeAssistant,
+) -> tuple[dict[str, dict], dict[str, dict], str]:
+    """All official sites, the classification of each and the cube it comes from.
+
+    The answer is the same for every entry and covers completed seasons, so
+    it is read once and shared until it is BATHING_QUALITY_REFRESH_INTERVAL
+    old. A cube without samples is not kept: it was most likely withdrawn in
+    favour of a newer version, which the next refresh then finds.
+    """
+    async with hass.data.setdefault(_LOCK, asyncio.Lock()):
+        now = dt_util.utcnow()
+        cached = hass.data.get(_CACHE)
+        if cached is not None and now - cached[0] < BATHING_QUALITY_REFRESH_INTERVAL:
+            return cached[1]
+        sites = await async_fetch_sites(hass)
+        cube = await async_latest_cube(hass)
+        quality = await async_fetch_quality(hass, cube)
+        if sites and quality:
+            hass.data[_CACHE] = (now, (sites, quality, cube))
+        return sites, quality, cube
 
 
 async def async_fetch_temperatures(hass: HomeAssistant) -> dict[str, dict]:
