@@ -246,8 +246,8 @@ class SwissWatersTrendSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEn
 
     Taken from the water level, or from the discharge at a station without a
     level: the newest reading against the one of about an hour before (see
-    trend.py). Unknown until half an hour of readings has come in after a
-    start, unavailable like the other sensors while the station is stale.
+    trend.py). Unknown until half an hour of readings has come in for a new
+    station or after a long pause, unavailable like the other sensors while the station is stale.
     """
 
     _attr_has_entity_name = True

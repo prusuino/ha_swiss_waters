@@ -1,11 +1,17 @@
 """Rising, steady or falling: the trend from the readings of the last hour."""
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime, timedelta
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import EVENT_HOMEASSISTANT_FINAL_WRITE
+from homeassistant.util import dt as dt_util
 
 from custom_components.swiss_waters.trend import FALLING, RISING, STEADY, Trends, classify, station_trend
+
+from .common import refresh, sensor_id, setup_stations, stamp, station
 
 START = datetime(2026, 11, 23, 12, 0, tzinfo=UTC)
 
@@ -102,3 +108,63 @@ def test_naive_times_are_read_as_utc_and_gone_stations_are_forgotten():
     assert stations["2135"]["trends"]["water_level"]["trend"] == RISING
     trends.update({"2029": {"measurement_time": "2026-11-23T13:00:00+00:00", "fresh": True, "water_level": 245.0}})
     assert ("2135", "water_level") not in trends._history
+
+
+def test_readings_survive_the_storage_and_old_or_future_ones_do_not():
+    now = dt_util.utcnow()
+    at = lambda minutes: (now - timedelta(minutes=minutes)).isoformat()  # noqa: E731
+    before = Trends()
+    for minutes, level in ((40, 500.0), (10, 500.1)):
+        before.update({"2135": {"measurement_time": at(minutes), "fresh": True, "water_level": level}})
+    after = Trends()
+    after.restore(json.loads(json.dumps(before.as_dict())))
+    assert after._history == before._history
+    after.restore({"2135": {"water_level": [[at(300), 1.0], [at(-60), 2.0], ["yesterday", 3.0]], "unheard_of": [[at(5), 1.0]]}})
+    assert after._history == {}
+
+
+async def _feed_station(hass, source, entry, minutes_ago: float, level: float) -> None:
+    source.stations = {"2135": station(measurement_time=stamp(minutes_ago), water_level=level)}
+    await refresh(hass, entry)
+
+
+async def test_trend_is_back_right_after_a_reload(hass, source):
+    source.stations = {"2135": station(measurement_time=stamp(50), water_level=502.0)}
+    entry = await setup_stations(hass)
+    trend = sensor_id(hass, entry, "2135", "trend")
+    assert hass.states.get(trend).state == "unknown"
+    await _feed_station(hass, source, entry, 10, 502.4)
+    assert hass.states.get(trend).state == RISING
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(trend).state == RISING
+
+
+async def test_readings_are_written_when_home_assistant_stops(hass, source, hass_storage):
+    entry = await setup_stations(hass)
+    key = f"swiss_waters.trends_{entry.entry_id}"
+    assert key not in hass_storage  # nothing is written while it runs
+    hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+    await hass.async_block_till_done()
+    assert hass_storage[key]["data"]["2135"]["water_level"][0][1] == 502.4
+
+
+async def test_unusable_storage_does_not_keep_the_entry_from_loading(hass, source, hass_storage, caplog):
+    entry = await setup_stations(hass)
+    key = f"swiss_waters.trends_{entry.entry_id}"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    hass_storage[key]["data"] = {"2135": ["not", "a", "dict"]}
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert "starting afresh" in caplog.text
+
+
+async def test_removing_the_entry_deletes_its_readings(hass, source, hass_storage):
+    entry = await setup_stations(hass)
+    key = f"swiss_waters.trends_{entry.entry_id}"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert key in hass_storage
+    await hass.config_entries.async_remove(entry.entry_id)
+    await hass.async_block_till_done()
+    assert key not in hass_storage

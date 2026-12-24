@@ -135,7 +135,7 @@ The trigger *Water temperature crossed a threshold* works with the calculated te
 
 ## Trend
 
-The FOEN feed carries only the latest reading of a station, so the integration keeps the readings it has seen for the last three hours and compares the newest one with the reading of about an hour before. Nothing is fetched for it and nothing is stored: after a restart of Home Assistant the trend reads *unknown* until half an hour of readings has come in.
+The FOEN feed carries only the latest reading of a station, so the integration keeps the readings it has seen for the last three hours and compares the newest one with the reading of about an hour before. Nothing is fetched for it. The readings are stored when Home Assistant stops, so the trend is there again right after a short restart. For a new station, after a pause of more than about an hour or after a power cut it reads *unknown* until half an hour of readings has come in.
 
 | Measure | Steady while the change per hour stays below |
 |---|---|
@@ -364,7 +364,7 @@ The integration is listed in the Marketplace default catalog (formerly the HACS 
 ## Troubleshooting
 
 - **Sensors or map markers are "unavailable".** The data service could not be reached, or the station's latest reading is older than 6 hours and is no longer shown as current. They return on their own with the next current reading (see [Notes](https://github.com/prusuino/ha_swiss_waters#notes)).
-- **The trend reads "unknown".** The trend is built from the readings the integration has seen. After a restart of Home Assistant it needs half an hour of readings (see [Trend](https://github.com/prusuino/ha_swiss_waters#trend)).
+- **The trend reads "unknown".** The trend is built from the readings the integration has seen. For a new station, and after a longer pause or a power cut, it needs half an hour of readings (see [Trend](https://github.com/prusuino/ha_swiss_waters#trend)).
 - **My station has no temperature or no discharge sensor.** Sensors are only created for the measures a station reports: only about a third of the network has temperature probes, and lake stations have no discharge (see [Notes](https://github.com/prusuino/ha_swiss_waters#notes)).
 - **The bathing water temperature is unavailable.** The source of the two Lake Zurich stations often serves its newest record a few hours behind; beyond 6 hours the sensor is unavailable rather than showing an old reading as live (see [Bathing sites](https://github.com/prusuino/ha_swiss_waters#bathing-sites)). A bath of wiewarm.ch is unavailable when nobody has reported its temperature for two days, which is the normal state of an outdoor pool in winter.
 - **Quality class and last sampling of a bathing site are unavailable.** The site has no sample in the four-season assessment period, so it has no assessment until the FOEN publishes one (see [Bathing sites](https://github.com/prusuino/ha_swiss_waters#bathing-sites)).

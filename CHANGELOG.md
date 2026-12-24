@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.0 — 2026-12-25
+
+- **The trend survives a restart.** *Rising*, *steady* or *falling* is there again as soon as Home Assistant is back, instead of reading *unknown* for half an hour. The readings of the last three hours are stored when Home Assistant stops and deleted together with the entry; in between nothing is written to the disk. After a pause of more than about an hour, or a power cut, the trend is built afresh as before.
+
 ## 1.12.2 — 2026-12-24
 
 - **Quality scale: Platinum.** The whole code is typed and checked by mypy in strict mode on every push (the last open rule, `strict-typing`). Nothing changes in what the integration does: entities, ids, attributes and settings are as before.

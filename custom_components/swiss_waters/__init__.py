@@ -7,7 +7,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_MODE, DOMAIN, MODE_BATHING_FAVORITE, MODE_BATHING_RADIUS, MODE_LAKE
-from .coordinator import SwissBathingCoordinator, SwissWatersCoordinator
+from .coordinator import SwissBathingCoordinator, SwissWatersCoordinator, trends_store
 from .lakes import SwissLakeCoordinator
 
 type SwissWatersConfigEntry = ConfigEntry[
@@ -57,4 +57,11 @@ async def async_unload_entry(hass: HomeAssistant, entry: SwissWatersConfigEntry)
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
         async_clear_entry_issues(hass, entry.entry_id)
+        if isinstance(entry.runtime_data, SwissWatersCoordinator):
+            await entry.runtime_data.async_save_trends()
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: SwissWatersConfigEntry) -> None:
+    """Delete what the entry remembered (the readings behind the trends)."""
+    await trends_store(hass, entry.entry_id).async_remove()

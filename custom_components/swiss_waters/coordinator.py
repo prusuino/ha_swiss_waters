@@ -26,6 +26,7 @@ import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -232,6 +233,16 @@ async def async_fetch_stations(
 # (six refreshes of ten minutes: one hour).
 STATION_MISSING_AFTER = 6
 
+# The readings behind the trends are written when Home Assistant stops or the
+# entry is unloaded. Every refresh (ten minutes) moves the delayed write on,
+# so nothing is written to the disk in between.
+TRENDS_SAVE_DELAY = 3600
+
+
+def trends_store(hass: HomeAssistant, entry_id: str) -> Store[dict[str, Any]]:
+    """Where an entry keeps the readings of the last hours over a restart."""
+    return Store(hass, 1, f"{DOMAIN}.trends_{entry_id}")
+
 
 class SwissWatersCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetches current FOEN hydrological data for stations within the radius."""
@@ -249,6 +260,21 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.issues = IssueReporter(hass, entry.entry_id)
         # The readings of the last hours, for rising / steady / falling.
         self.trends = Trends()
+        self._trends_store = trends_store(hass, entry.entry_id)
+
+    async def _async_setup(self) -> None:
+        """Take back the readings of before the restart. Without them the
+        trends start afresh, which must never keep the entry from loading."""
+        try:
+            stored = await self._trends_store.async_load()
+            if stored:
+                self.trends.restore(stored)
+        except Exception as err:  # noqa: BLE001 - whatever is wrong with the file, go on without it
+            _LOGGER.warning("Stored readings for the trends not usable, starting afresh: %s", err)
+
+    async def async_save_trends(self) -> None:
+        """Write the readings now (the entry is being unloaded)."""
+        await self._trends_store.async_save(self.trends.as_dict())
 
     async def _async_update_data(self) -> dict[str, Any]:
         data = self.config_entry.data
@@ -278,6 +304,7 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             self.issues.clear("station_missing")
         self.trends.update(stations)
+        self._trends_store.async_delay_save(self.trends.as_dict, TRENDS_SAVE_DELAY)
         return {"stations": stations, "count": len(stations)}
 
 

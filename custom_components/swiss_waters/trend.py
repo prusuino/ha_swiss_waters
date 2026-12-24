@@ -2,9 +2,11 @@
 
 The FOEN feed carries only the latest reading of a station. The integration
 keeps the readings it has seen for a few hours and compares the newest one
-with the reading of about an hour before. Nothing is fetched for this, and
-nothing is stored: after a restart a trend is back once half an hour of
-readings has come in.
+with the reading of about an hour before. Nothing is fetched for this. The
+coordinator stores these readings when Home Assistant stops and hands them
+back at the next start, so a trend goes on after a short restart. After a
+longer pause the old readings are out of the window and a trend is back once
+half an hour of new ones has come in.
 """
 from __future__ import annotations
 
@@ -87,6 +89,30 @@ class Trends:
         # forget stations that left the selection
         for key in [k for k in self._history if k[0] not in stations]:
             del self._history[key]
+
+    def as_dict(self) -> dict[str, dict[str, list[list[Any]]]]:
+        """The readings for the storage: {station: {measure: [[time, value]]}}."""
+        stored: dict[str, dict[str, list[list[Any]]]] = {}
+        for (station_id, measure), history in self._history.items():
+            stored.setdefault(station_id, {})[measure] = [[when.isoformat(), value] for when, value in history]
+        return stored
+
+    def restore(self, stored: dict[str, dict[str, list[list[Any]]]]) -> None:
+        """Take back the readings of before a restart, as far as they are
+        still recent. A time in the future (the clock was wrong) is left out:
+        it would keep the real readings from being taken in."""
+        now = dt_util.utcnow()
+        restored: dict[tuple[str, str], list[tuple[datetime, float]]] = {}
+        for station_id, measures in stored.items():
+            for measure in MEASURES:
+                history: list[tuple[datetime, float]] = []
+                for timestamp, value in measures.get(measure, []):
+                    when = _parse(timestamp)
+                    if when is not None and now - KEEP <= when <= now:
+                        history.append((when, float(value)))
+                if history:
+                    restored[(station_id, measure)] = sorted(history)
+        self._history = restored
 
     @staticmethod
     def _change_per_hour(history: list[tuple[datetime, float]]) -> float | None:
