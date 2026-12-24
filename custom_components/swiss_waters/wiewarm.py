@@ -17,6 +17,8 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from aiohttp import ClientTimeout
+
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
@@ -98,8 +100,8 @@ def parse(payload: Any) -> dict[str, dict[str, Any]]:
             if not isinstance(basin, dict) or not basin.get("beckenid"):
                 continue
             try:
-                temperature = float(basin.get("temp"))
-            except (TypeError, ValueError):
+                temperature = float(basin["temp"])
+            except (KeyError, TypeError, ValueError):
                 continue
             measured = _time(basin.get("date"))
             if measured is None:
@@ -133,13 +135,14 @@ async def async_fetch_wiewarm(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     now = dt_util.utcnow()
     cached = hass.data.get(_CACHE)
     if cached is not None and now - cached[0] < WIEWARM_REFRESH_INTERVAL:
-        return cached[1]
+        result: dict[str, dict[str, Any]] = cached[1]
+        return result
     session = async_get_clientsession(hass)
     async with session.get(
         WIEWARM_URL,
         params={"search": "__all__"},
         headers={"User-Agent": USER_AGENT},
-        timeout=30,
+        timeout=ClientTimeout(total=30),
     ) as resp:
         resp.raise_for_status()
         payload = await resp.json(content_type=None)

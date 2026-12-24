@@ -25,6 +25,9 @@ import logging
 import math
 import statistics
 from datetime import date
+from typing import Any
+
+from aiohttp import ClientTimeout
 
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -118,17 +121,18 @@ def classify(samples: dict[str, list[float]]) -> str | None:
     return "poor"
 
 
-async def _sparql(hass: HomeAssistant, query: str) -> list[dict]:
+async def _sparql(hass: HomeAssistant, query: str) -> list[dict[str, Any]]:
     session = async_get_clientsession(hass)
     async with session.post(
         ENVIRONMENT_QUERY_URL,
         data={"query": query},
         headers={"Accept": "application/sparql-results+json"},
-        timeout=45,
+        timeout=ClientTimeout(total=45),
     ) as resp:
         resp.raise_for_status()
         payload = await resp.json(content_type=None)
-    return payload.get("results", {}).get("bindings", [])
+    result: list[dict[str, Any]] = payload.get("results", {}).get("bindings", [])
+    return result
 
 
 async def async_latest_cube(hass: HomeAssistant) -> str:
@@ -145,9 +149,9 @@ async def async_latest_cube(hass: HomeAssistant) -> str:
     return best_iri
 
 
-async def async_fetch_sites(hass: HomeAssistant) -> dict[str, dict]:
+async def async_fetch_sites(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     """All official bathing sites with their coordinates."""
-    sites: dict[str, dict] = {}
+    sites: dict[str, dict[str, Any]] = {}
     for binding in await _sparql(hass, _SITES_SPARQL):
         try:
             site_id = binding["id"]["value"]
@@ -163,7 +167,7 @@ async def async_fetch_sites(hass: HomeAssistant) -> dict[str, dict]:
     return sites
 
 
-async def async_fetch_quality(hass: HomeAssistant, cube: str) -> dict[str, dict]:
+async def async_fetch_quality(hass: HomeAssistant, cube: str) -> dict[str, dict[str, Any]]:
     """Classification per bathing site from the assessment period.
 
     The directive classifies a site from the samples of the last four bathing
@@ -179,7 +183,7 @@ async def async_fetch_quality(hass: HomeAssistant, cube: str) -> dict[str, dict]
         ),
     )
 
-    by_site: dict[str, dict] = {}
+    by_site: dict[str, dict[str, Any]] = {}
     for binding in bindings:
         try:
             site_id = binding["id"]["value"]
@@ -198,7 +202,7 @@ async def async_fetch_quality(hass: HomeAssistant, cube: str) -> dict[str, dict]
         if probing == site["last_date"]:
             site["last_values"][parameter] = value
 
-    result: dict[str, dict] = {}
+    result: dict[str, dict[str, Any]] = {}
     for site_id, site in by_site.items():
         result[site_id] = {
             "quality": classify(site["samples"]),
@@ -212,7 +216,7 @@ async def async_fetch_quality(hass: HomeAssistant, cube: str) -> dict[str, dict]
 
 async def async_fetch_assessment(
     hass: HomeAssistant,
-) -> tuple[dict[str, dict], dict[str, dict], str]:
+) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], str]:
     """All official sites, the classification of each and the cube it comes from.
 
     The answer is the same for every entry and covers completed seasons, so
@@ -224,7 +228,8 @@ async def async_fetch_assessment(
         now = dt_util.utcnow()
         cached = hass.data.get(_CACHE)
         if cached is not None and now - cached[0] < BATHING_QUALITY_REFRESH_INTERVAL:
-            return cached[1]
+            result: tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]], str] = cached[1]
+            return result
         sites = await async_fetch_sites(hass)
         cube = await async_latest_cube(hass)
         quality = await async_fetch_quality(hass, cube)
@@ -233,16 +238,16 @@ async def async_fetch_assessment(
         return sites, quality, cube
 
 
-async def async_fetch_temperatures(hass: HomeAssistant) -> dict[str, dict]:
+async def async_fetch_temperatures(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
     """Current bathing water temperature of the Zurich lake stations."""
     session = async_get_clientsession(hass)
-    result: dict[str, dict] = {}
+    result: dict[str, dict[str, Any]] = {}
     for code, station in BATHING_TEMP_STATIONS.items():
         try:
             async with session.get(
                 BATHING_TEMP_URL.format(station=code),
                 params={"limit": 1, "sort": "timestamp_cet desc"},
-                timeout=30,
+                timeout=ClientTimeout(total=30),
             ) as resp:
                 resp.raise_for_status()
                 payload = await resp.json(content_type=None)

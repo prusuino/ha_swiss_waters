@@ -9,6 +9,7 @@ readings has come in.
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from typing import Any
 
 from homeassistant.util import dt as dt_util
 
@@ -63,13 +64,13 @@ class Trends:
     def __init__(self) -> None:
         self._history: dict[tuple[str, str], list[tuple[datetime, float]]] = {}
 
-    def update(self, stations: dict[str, dict]) -> None:
+    def update(self, stations: dict[str, dict[str, Any]]) -> None:
         """Take in the latest readings and set every station's ``trends``:
         {measure: {"trend": ..., "change_per_hour": ...}} for the measures
         that have enough history. A stale reading has no trend."""
         for station_id, station in stations.items():
             measured = _parse(station.get("measurement_time"))
-            trends: dict[str, dict] = {}
+            trends: dict[str, dict[str, Any]] = {}
             for measure in MEASURES:
                 value = station.get(measure)
                 if measured is None or value is None or not station.get("fresh"):
@@ -97,7 +98,7 @@ class Trends:
         return (newest - base[1]) / hours
 
 
-def station_trend(station: dict) -> tuple[str | None, str | None]:
+def station_trend(station: dict[str, Any]) -> tuple[str | None, str | None]:
     """The trend that stands for the station and the measure it comes from:
     the water level, else the discharge."""
     trends = station.get("trends") or {}

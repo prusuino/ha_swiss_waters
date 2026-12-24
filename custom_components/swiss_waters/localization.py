@@ -11,6 +11,8 @@ strings for.
 """
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.core import HomeAssistant
 
 SUPPORTED_LANGUAGES = ("de", "en", "fr", "it")
@@ -179,7 +181,7 @@ def get_language(hass: HomeAssistant) -> str:
     return lang if lang in SUPPORTED_LANGUAGES else "en"
 
 
-def t(key: str, hass: HomeAssistant, **kwargs) -> str:
+def t(key: str, hass: HomeAssistant, **kwargs: Any) -> str:
     """Look up a localized string by key, formatted with kwargs."""
     lang = get_language(hass)
     template = STRINGS.get(key, {}).get(lang) or STRINGS.get(key, {}).get("en") or key

@@ -64,7 +64,8 @@ def lake_name(lake_id: str, hass: HomeAssistant) -> str:
     if lake is None:
         return lake_id
     names = lake["names"]
-    return names.get(get_language(hass)) or names["en"]
+    result: str = names.get(get_language(hass)) or names["en"]
+    return result
 
 
 def sort_key(name: str) -> str:
@@ -215,7 +216,7 @@ def lake_record(lake_id: str, steps: list[dict[str, Any]], now: datetime) -> dic
     }
 
 
-class SwissLakeCoordinator(DataUpdateCoordinator[dict]):
+class SwissLakeCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Follows one lake of the lake model.
 
     Data: {"lakes": {lake_id: {...}}, "count": 1}, see lake_record().
@@ -238,7 +239,7 @@ class SwissLakeCoordinator(DataUpdateCoordinator[dict]):
         """Whether the steps already read still reach the present."""
         return bool(self._steps) and any(abs(step["time"] - now) <= LAKE_STEP_MAX_AGE for step in self._steps or [])
 
-    async def _async_update_data(self) -> dict:
+    async def _async_update_data(self) -> dict[str, Any]:
         now = dt_util.utcnow()
         if self.lake_id not in LAKES:
             # A lake the model no longer offers under this key cannot recover

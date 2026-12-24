@@ -19,6 +19,7 @@ on the entity is thrown away by an automatic clean-up.
 from __future__ import annotations
 
 import logging
+from typing import Any
 
 from homeassistant.components.geo_location import GeolocationEvent
 from homeassistant.config_entries import ConfigEntry
@@ -97,7 +98,7 @@ class SwissWatersStationEvent(GeolocationEvent):
         hass: HomeAssistant,
         coordinator: SwissWatersCoordinator,
         entry: ConfigEntry,
-        station: dict,
+        station: dict[str, Any],
     ) -> None:
         self._coordinator = coordinator
         self._station_id = station["station_id"]
@@ -107,8 +108,9 @@ class SwissWatersStationEvent(GeolocationEvent):
         self._attr_distance = station["distance_km"]
         self._attr_device_info = station_device_info(hass, entry, station)
 
-    def _station(self) -> dict:
-        return (self._coordinator.data or {}).get("stations", {}).get(self._station_id, {})
+    def _station(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self._coordinator.data or {}).get("stations", {}).get(self._station_id, {})
+        return result
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
@@ -130,7 +132,7 @@ class SwissWatersStationEvent(GeolocationEvent):
         return self._coordinator.last_update_success and bool(self._station())
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         """Measured values of the latest reading — blank once that reading is
         older than the freshness limit, so the map label never shows a stale
         temperature as current. The station itself stays on the map: its

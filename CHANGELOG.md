@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.12.2 — 2026-12-24
+
+- **Quality scale: Platinum.** The whole code is typed and checked by mypy in strict mode on every push (the last open rule, `strict-typing`). Nothing changes in what the integration does: entities, ids, attributes and settings are as before.
+
 ## 1.12.1 — 2026-12-22
 
 - **Fixed: a months-old reading could appear as current**, danger level included, when a station is listed twice in the FOEN data.

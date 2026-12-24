@@ -23,6 +23,7 @@ existing entities keep the id they have.
 from __future__ import annotations
 
 from datetime import date
+from typing import Any
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -33,6 +34,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import UnitOfLength, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.typing import StateType
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
@@ -64,7 +66,7 @@ _MEASURES = [
 
 def _new_station_entities(
     hass: HomeAssistant,
-    coordinator,
+    coordinator: Any,
     entry: ConfigEntry,
     known: set[tuple[str, str]],
 ) -> list[SensorEntity]:
@@ -90,13 +92,14 @@ def _new_station_entities(
 
 def _new_bathing_entities(
     hass: HomeAssistant,
-    coordinator,
+    coordinator: Any,
     entry: ConfigEntry,
     known: set[tuple[str, str]],
 ) -> list[SensorEntity]:
     """Sensors for bathing sites not yet known; marks them as known."""
     entities: list[SensorEntity] = []
     for site in (coordinator.data or {}).get("sites", {}).values():
+        wanted: list[tuple[str, type[SwissBathingTemperatureSensor | SwissBathingQualitySensor | SwissBathingSampleDateSensor]]]
         if site.get("water_temperature") is not None:
             wanted = [("water_temperature", SwissBathingTemperatureSensor)]
         else:
@@ -129,7 +132,7 @@ _LAKE_MEASURES = [
 
 def _new_lake_entities(
     hass: HomeAssistant,
-    coordinator,
+    coordinator: Any,
     entry: ConfigEntry,
     known: set[tuple[str, str]],
 ) -> list[SensorEntity]:
@@ -181,12 +184,12 @@ class SwissWatersSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEntity)
         hass: HomeAssistant,
         coordinator: SwissWatersCoordinator,
         entry: ConfigEntry,
-        station: dict,
+        station: dict[str, Any],
         data_key: str,
         translation_key: str,
-        device_class,
-        state_class,
-        unit,
+        device_class: SensorDeviceClass | None,
+        state_class: SensorStateClass | None,
+        unit: str | None,
         precision: int,
     ) -> None:
         super().__init__(coordinator)
@@ -204,8 +207,9 @@ class SwissWatersSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEntity)
         self._attr_native_unit_of_measurement = unit
         self._attr_suggested_display_precision = precision
 
-    def _station(self) -> dict:
-        return (self.coordinator.data or {}).get("stations", {}).get(self._station_id, {})
+    def _station(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self.coordinator.data or {}).get("stations", {}).get(self._station_id, {})
+        return result
 
     @property
     def available(self) -> bool:
@@ -216,11 +220,11 @@ class SwissWatersSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEntity)
         return super().available and bool(station) and station.get("fresh", False)
 
     @property
-    def native_value(self):
+    def native_value(self) -> StateType:
         return self._station().get(self._data_key)
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         station = self._station()
         attrs = {
             "station_id": self._station_id,
@@ -252,7 +256,7 @@ class SwissWatersTrendSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEn
     _attr_options = TRENDS
     _attr_translation_key = "trend"
 
-    def __init__(self, hass: HomeAssistant, coordinator: SwissWatersCoordinator, entry: ConfigEntry, station: dict) -> None:
+    def __init__(self, hass: HomeAssistant, coordinator: SwissWatersCoordinator, entry: ConfigEntry, station: dict[str, Any]) -> None:
         super().__init__(coordinator)
         self._hass_ref = hass
         self._station_id = station["station_id"]
@@ -260,8 +264,9 @@ class SwissWatersTrendSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEn
         self.entity_id = f"sensor.swiss_waters_{self._station_id}_trend_{entry_suffix(entry)}"
         self._attr_device_info = station_device_info(hass, entry, station)
 
-    def _station(self) -> dict:
-        return (self.coordinator.data or {}).get("stations", {}).get(self._station_id, {})
+    def _station(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self.coordinator.data or {}).get("stations", {}).get(self._station_id, {})
+        return result
 
     @property
     def available(self) -> bool:
@@ -269,11 +274,11 @@ class SwissWatersTrendSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEn
         return super().available and bool(station) and station.get("fresh", False)
 
     @property
-    def native_value(self):
+    def native_value(self) -> StateType:
         return station_trend(self._station())[0]
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         station = self._station()
         trend, basis = station_trend(station)
         trends = station.get("trends") or {}
@@ -304,7 +309,7 @@ class SwissBathingQualitySensor(CoordinatorEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.ENUM
     _attr_translation_key = "bathing_quality"
 
-    def __init__(self, hass: HomeAssistant, coordinator, entry: ConfigEntry, site: dict) -> None:
+    def __init__(self, hass: HomeAssistant, coordinator: Any, entry: ConfigEntry, site: dict[str, Any]) -> None:
         super().__init__(coordinator)
         self._hass_ref = hass
         self._site_id = site["site_id"]
@@ -315,8 +320,9 @@ class SwissBathingQualitySensor(CoordinatorEntity, SensorEntity):
         self._attr_device_info = bathing_device_info(hass, entry, site)
         self._attr_options = list(QUALITY_CLASSES)
 
-    def _site(self) -> dict:
-        return (self.coordinator.data or {}).get("sites", {}).get(self._site_id, {})
+    def _site(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self.coordinator.data or {}).get("sites", {}).get(self._site_id, {})
+        return result
 
     @property
     def available(self) -> bool:
@@ -324,11 +330,11 @@ class SwissBathingQualitySensor(CoordinatorEntity, SensorEntity):
         return super().available and bool(site) and site.get("fresh", False)
 
     @property
-    def native_value(self):
+    def native_value(self) -> StateType:
         return self._site().get("quality")
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         site = self._site()
         values = site.get("last_values") or {}
         sampled = site.get("last_sample_date")
@@ -363,7 +369,7 @@ class SwissBathingTemperatureSensor(CoordinatorEntity, SensorEntity):
     _attr_suggested_display_precision = 1
     _attr_translation_key = "bathing_temperature"
 
-    def __init__(self, hass: HomeAssistant, coordinator, entry: ConfigEntry, site: dict) -> None:
+    def __init__(self, hass: HomeAssistant, coordinator: Any, entry: ConfigEntry, site: dict[str, Any]) -> None:
         super().__init__(coordinator)
         self._site_id = site["site_id"]
         self._attr_unique_id = f"{entry.entry_id}_{self._site_id}_water_temperature"
@@ -374,8 +380,9 @@ class SwissBathingTemperatureSensor(CoordinatorEntity, SensorEntity):
         )
         self._attr_device_info = bathing_device_info(hass, entry, site)
 
-    def _site(self) -> dict:
-        return (self.coordinator.data or {}).get("sites", {}).get(self._site_id, {})
+    def _site(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self.coordinator.data or {}).get("sites", {}).get(self._site_id, {})
+        return result
 
     @property
     def available(self) -> bool:
@@ -383,11 +390,11 @@ class SwissBathingTemperatureSensor(CoordinatorEntity, SensorEntity):
         return super().available and bool(site) and site.get("fresh", False)
 
     @property
-    def native_value(self):
+    def native_value(self) -> StateType:
         return self._site().get("water_temperature")
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         site = self._site()
         if self._wiewarm:
             return {
@@ -423,7 +430,7 @@ class SwissBathingSampleDateSensor(CoordinatorEntity, SensorEntity):
     _attr_device_class = SensorDeviceClass.DATE
     _attr_translation_key = "bathing_last_sample"
 
-    def __init__(self, hass: HomeAssistant, coordinator, entry: ConfigEntry, site: dict) -> None:
+    def __init__(self, hass: HomeAssistant, coordinator: Any, entry: ConfigEntry, site: dict[str, Any]) -> None:
         super().__init__(coordinator)
         self._hass_ref = hass
         self._site_id = site["site_id"]
@@ -433,8 +440,9 @@ class SwissBathingSampleDateSensor(CoordinatorEntity, SensorEntity):
         )
         self._attr_device_info = bathing_device_info(hass, entry, site)
 
-    def _site(self) -> dict:
-        return (self.coordinator.data or {}).get("sites", {}).get(self._site_id, {})
+    def _site(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self.coordinator.data or {}).get("sites", {}).get(self._site_id, {})
+        return result
 
     @property
     def available(self) -> bool:
@@ -442,7 +450,7 @@ class SwissBathingSampleDateSensor(CoordinatorEntity, SensorEntity):
         return super().available and bool(site) and site.get("fresh", False)
 
     @property
-    def native_value(self):
+    def native_value(self) -> date | None:
         raw = self._site().get("last_sample_date")
         if not raw:
             return None
@@ -452,7 +460,7 @@ class SwissBathingSampleDateSensor(CoordinatorEntity, SensorEntity):
             return None
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         site = self._site()
         return {
             "site_id": self._site_id,
@@ -479,14 +487,14 @@ class SwissLakeSensor(CoordinatorEntity, SensorEntity):
     def __init__(
         self,
         hass: HomeAssistant,
-        coordinator,
+        coordinator: Any,
         entry: ConfigEntry,
         lake_id: str,
         data_key: str,
         suffix: str,
-        device_class,
-        unit,
-        shown_unit,
+        device_class: SensorDeviceClass | None,
+        unit: str | None,
+        shown_unit: str | None,
         precision: int,
     ) -> None:
         super().__init__(coordinator)
@@ -503,8 +511,9 @@ class SwissLakeSensor(CoordinatorEntity, SensorEntity):
             self._attr_suggested_unit_of_measurement = shown_unit
         self._attr_suggested_display_precision = precision
 
-    def _lake(self) -> dict:
-        return (self.coordinator.data or {}).get("lakes", {}).get(self._lake_id, {})
+    def _lake(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self.coordinator.data or {}).get("lakes", {}).get(self._lake_id, {})
+        return result
 
     @property
     def available(self) -> bool:
@@ -512,11 +521,11 @@ class SwissLakeSensor(CoordinatorEntity, SensorEntity):
         return super().available and bool(lake) and lake.get("fresh", False)
 
     @property
-    def native_value(self):
+    def native_value(self) -> StateType:
         return self._lake().get(self._data_key)
 
     @property
-    def extra_state_attributes(self):
+    def extra_state_attributes(self) -> dict[str, Any]:
         lake = self._lake()
         attrs = {
             "lake_id": self._lake_id,

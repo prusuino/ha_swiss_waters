@@ -23,13 +23,17 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
+
+try:  # Home Assistant 2026.10 and newer validate with probatio
+    import probatio as vol
+except ImportError:  # pragma: no cover - older Home Assistant
+    import voluptuous as vol  # type: ignore[no-redef]
 
 from .const import (
     BATHING_TEMP_STATIONS,
@@ -68,14 +72,14 @@ _BATHING_MEASURES = ("quality", "last_sample", "water_temperature")
 _LAKE_MEASURES = ("lake_temperature", "lake_temperature_tomorrow", "lake_ice", "lake_thermocline")
 
 
-def _station_label(s: dict) -> str:
+def _station_label(s: dict[str, Any]) -> str:
     water = s.get("water_body")
     name = s.get("name") or s["station_id"]
     return f"{water} – {name}" if water else name
 
 
 def _bathing_site_ids_within(
-    sites: dict[str, dict], lat: float, lon: float, radius_km: float
+    sites: dict[str, dict[str, Any]], lat: float, lon: float, radius_km: float
 ) -> set[str]:
     """Ids of the bathing sites inside the radius — the official sites plus
     the Zurich lake stations, which the coordinator includes the same way.
@@ -101,7 +105,8 @@ def entry_mode(entry: ConfigEntry) -> str:
     favorite lists its station, a radius overview has an empty list."""
     mode = entry.data.get(CONF_MODE)
     if mode in (MODE_BATHING_RADIUS, MODE_BATHING_FAVORITE, MODE_LAKE):
-        return mode
+        result: str = mode
+        return result
     return MODE_FAVORITE if entry.data.get(CONF_STATIONS) else MODE_RADIUS
 
 
@@ -195,13 +200,13 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         # Picker lists, fetched once per flow (see _async_station_list).
-        self._stations: dict[str, dict] = {}
-        self._sites: dict[str, dict] = {}
-        self._basins: dict[str, dict] | None = None
+        self._stations: dict[str, dict[str, Any]] = {}
+        self._sites: dict[str, dict[str, Any]] = {}
+        self._basins: dict[str, dict[str, Any]] | None = None
 
     # ------------------------------------------------------------------ lists
 
-    async def _async_station_list(self) -> dict[str, dict]:
+    async def _async_station_list(self) -> dict[str, dict[str, Any]]:
         """Every monitoring station, for the favorite picker.
 
         Fetched once per flow; an empty result means LINDAS was unreachable
@@ -217,7 +222,7 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._stations = {}
         return self._stations
 
-    async def _async_site_list(self) -> dict[str, dict]:
+    async def _async_site_list(self) -> dict[str, dict[str, Any]]:
         """Every official bathing site; same caching and failure handling as
         the station list."""
         if not self._sites:
@@ -228,7 +233,7 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
                 self._sites = {}
         return self._sites
 
-    async def _async_basin_list(self) -> dict[str, dict]:
+    async def _async_basin_list(self) -> dict[str, dict[str, Any]]:
         """The basins of wiewarm.ch. Without them the official sites are
         still offered: an outage there is logged and otherwise ignored."""
         if self._basins is None:
@@ -240,8 +245,8 @@ class SwissWatersConfigFlow(ConfigFlow, domain=DOMAIN):
         return self._basins
 
     def _all_bathing_sites(
-        self, official_sites: dict[str, dict], basins: dict[str, dict] | None = None
-    ) -> dict[str, dict]:
+        self, official_sites: dict[str, dict[str, Any]], basins: dict[str, dict[str, Any]] | None = None
+    ) -> dict[str, dict[str, Any]]:
         """Official sites plus the live lake stations and the basins of
         wiewarm.ch that reported this year or last, for the picker."""
         all_sites = dict(official_sites)

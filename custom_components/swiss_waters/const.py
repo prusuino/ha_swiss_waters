@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 """Constants for the Swiss Waters (BAFU) integration."""
 from datetime import timedelta
+from typing import Any
 
 DOMAIN = "swiss_waters"
 
@@ -17,7 +18,7 @@ BATHING_SITE_TERM_SET = "https://ld.admin.ch/dimension/bgdi/inlandwaters/bathing
 # read through the community-run API listed with the dataset — a third-party
 # host, not a federal service.
 BATHING_TEMP_URL = "https://tecdottir.metaodi.ch/measurements/{station}"
-BATHING_TEMP_STATIONS = {
+BATHING_TEMP_STATIONS: dict[str, dict[str, Any]] = {
     "tiefenbrunnen": {
         "name": "Zürichsee Tiefenbrunnen",
         "latitude": 47.3479,

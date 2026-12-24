@@ -1,6 +1,8 @@
 """Per-station device info and entity id helpers shared by the platforms."""
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -22,7 +24,7 @@ def entry_suffix(entry: ConfigEntry) -> str:
     return entry.entry_id[-4:].lower()
 
 
-def station_device_info(hass: HomeAssistant, entry: ConfigEntry, station: dict) -> DeviceInfo:
+def station_device_info(hass: HomeAssistant, entry: ConfigEntry, station: dict[str, Any]) -> DeviceInfo:
     """One device per monitoring station, named '<water body> – <station name>'."""
     water = station.get("water_body")
     name = station.get("name") or station["station_id"]
@@ -37,7 +39,7 @@ def station_device_info(hass: HomeAssistant, entry: ConfigEntry, station: dict) 
     )
 
 
-def bathing_device_info(hass: HomeAssistant, entry: ConfigEntry, site: dict) -> DeviceInfo:
+def bathing_device_info(hass: HomeAssistant, entry: ConfigEntry, site: dict[str, Any]) -> DeviceInfo:
     """One device per bathing site."""
     return DeviceInfo(
         identifiers={(DOMAIN, f"{entry.entry_id}_{site['site_id']}")},

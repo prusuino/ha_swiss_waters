@@ -12,14 +12,22 @@ version the module still imports, but offers no triggers.
 """
 from __future__ import annotations
 
-import voluptuous as vol
+from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN, SensorDeviceClass
 from homeassistant.const import CONF_FOR, CONF_OPTIONS, CONF_TARGET
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 
+try:  # Home Assistant 2026.10 and newer validate with probatio
+    import probatio as vol
+except ImportError:  # pragma: no cover - older Home Assistant
+    import voluptuous as vol  # type: ignore[no-redef]
+
 from .const import DOMAIN
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.trigger import NotTriggeredReasonReporter, TriggerConfig
 
 CONF_MINIMUM_LEVEL = "minimum_level"
 DEFAULT_MINIMUM_LEVEL = 3
@@ -36,7 +44,7 @@ try:
         make_entity_numerical_state_crossed_threshold_trigger,
     )
 except ImportError:  # Home Assistant before 2026.10: no trigger platform API
-    TRIGGERS: dict = {}
+    TRIGGERS: dict[str, type[Trigger]] = {}
 else:
     ANY_SENSOR_SPECS = {SENSOR_DOMAIN: DomainSpec()}
     TEMPERATURE_SPECS = {SENSOR_DOMAIN: DomainSpec(device_class=SensorDeviceClass.TEMPERATURE)}
@@ -95,7 +103,7 @@ else:
         # default; here they are judged against the remembered level instead.
         _excluded_from_states = frozenset()
 
-        def __init__(self, hass: HomeAssistant, config) -> None:
+        def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
             super().__init__(hass, config)
             self._minimum = int(self._options.get(CONF_MINIMUM_LEVEL) or DEFAULT_MINIMUM_LEVEL)
             # Per entity: the level of the newest reading and the one before
@@ -115,7 +123,7 @@ else:
             after = _level(to_state)
             return after is not None and after >= self._minimum and (before is None or before < self._minimum)
 
-        def is_valid_state(self, state: State, report_not_triggered) -> bool:
+        def is_valid_state(self, state: State, report_not_triggered: NotTriggeredReasonReporter) -> bool:
             level = _level(state)
             if level is None:
                 report_not_triggered("level_not_numeric", entity_id=state.entity_id)
@@ -125,7 +133,7 @@ else:
             return level >= self._minimum
 
     class _WaterTemperatureCrossed(
-        make_entity_numerical_state_crossed_threshold_trigger(TEMPERATURE_SPECS, "°C")
+        make_entity_numerical_state_crossed_threshold_trigger(TEMPERATURE_SPECS, "°C")  # type: ignore[misc]
     ):
         """A station's water temperature crosses the configured threshold."""
 
@@ -133,7 +141,7 @@ else:
             return _own_entities(self._hass, super().entity_filter(entities), "temperature")
 
     class _WaterLevelCrossed(
-        make_entity_numerical_state_crossed_threshold_trigger(ANY_SENSOR_SPECS, "m")
+        make_entity_numerical_state_crossed_threshold_trigger(ANY_SENSOR_SPECS, "m")  # type: ignore[misc]
     ):
         """A station's water level crosses the configured threshold."""
 
@@ -141,14 +149,14 @@ else:
             return _own_entities(self._hass, super().entity_filter(entities), "water_level")
 
     class _DischargeCrossed(
-        make_entity_numerical_state_crossed_threshold_trigger(ANY_SENSOR_SPECS, "m³/s")
+        make_entity_numerical_state_crossed_threshold_trigger(ANY_SENSOR_SPECS, "m³/s")  # type: ignore[misc]
     ):
         """A station's discharge crosses the configured threshold."""
 
         def entity_filter(self, entities: set[str]) -> set[str]:
             return _own_entities(self._hass, super().entity_filter(entities), "discharge")
 
-    TRIGGERS: dict[str, type[Trigger]] = {
+    TRIGGERS = {
         "flood_danger_level_reached": _FloodDangerLevelReached,
         "water_temperature_crossed_threshold": _WaterTemperatureCrossed,
         "water_level_crossed_threshold": _WaterLevelCrossed,
@@ -156,6 +164,6 @@ else:
     }
 
 
-async def async_get_triggers(hass: HomeAssistant) -> dict:
+async def async_get_triggers(hass: HomeAssistant) -> dict[str, type[Trigger]]:
     """Return the triggers of this integration."""
     return TRIGGERS

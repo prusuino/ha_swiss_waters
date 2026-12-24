@@ -11,14 +11,22 @@ version the module still imports, but offers no conditions.
 """
 from __future__ import annotations
 
-import voluptuous as vol
+from typing import TYPE_CHECKING
 
 from homeassistant.components.sensor import DOMAIN as SENSOR_DOMAIN
 from homeassistant.const import CONF_FOR, CONF_OPTIONS, CONF_TARGET
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import config_validation as cv, entity_registry as er
 
+try:  # Home Assistant 2026.10 and newer validate with probatio
+    import probatio as vol
+except ImportError:  # pragma: no cover - older Home Assistant
+    import voluptuous as vol  # type: ignore[no-redef]
+
 from .const import DOMAIN
+
+if TYPE_CHECKING:
+    from homeassistant.helpers.condition import ConditionConfig
 
 CONF_LEVEL = "level"
 DEFAULT_LEVEL = 3
@@ -30,7 +38,7 @@ try:
     from homeassistant.helpers.automation import DomainSpec
     from homeassistant.helpers.condition import Condition, EntityConditionBase
 except ImportError:  # Home Assistant before 2026.11: no condition platform API
-    CONDITIONS: dict = {}
+    CONDITIONS: dict[str, type[Condition]] = {}
 else:
     DANGER_SPECS = {SENSOR_DOMAIN: DomainSpec()}
 
@@ -70,7 +78,7 @@ else:
         _domain_specs = DANGER_SPECS
         _schema = LEVEL_SCHEMA
 
-        def __init__(self, hass: HomeAssistant, config) -> None:
+        def __init__(self, hass: HomeAssistant, config: ConditionConfig) -> None:
             super().__init__(hass, config)
             self._level = int((config.options or {}).get(CONF_LEVEL) or DEFAULT_LEVEL)
 
@@ -91,12 +99,12 @@ else:
             level = _level(entity_state)
             return level is not None and level < self._level
 
-    CONDITIONS: dict[str, type[Condition]] = {
+    CONDITIONS = {
         "is_flood_danger_at_least": _IsFloodDangerAtLeast,
         "is_flood_danger_below": _IsFloodDangerBelow,
     }
 
 
-async def async_get_conditions(hass: HomeAssistant) -> dict:
+async def async_get_conditions(hass: HomeAssistant) -> dict[str, type[Condition]]:
     """Return the conditions of this integration."""
     return CONDITIONS

@@ -18,6 +18,9 @@ import logging
 import math
 import urllib.parse
 from datetime import UTC, datetime, timedelta
+from typing import Any
+
+from aiohttp import ClientTimeout
 
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
@@ -118,11 +121,12 @@ def _parse_wkt_point(wkt: str) -> tuple[float, float] | None:
         return None
 
 
-def _value(binding: dict, key: str) -> str | None:
-    return binding.get(key, {}).get("value")
+def _value(binding: dict[str, Any], key: str) -> str | None:
+    result: str | None = binding.get(key, {}).get("value")
+    return result
 
 
-def _float(binding: dict, key: str) -> float | None:
+def _float(binding: dict[str, Any], key: str) -> float | None:
     raw = _value(binding, key)
     if raw is None:
         return None
@@ -133,13 +137,13 @@ def _float(binding: dict, key: str) -> float | None:
 
 
 def _parse_bindings(
-    bindings: list[dict],
+    bindings: list[dict[str, Any]],
     lat: float,
     lon: float,
     radius_km: float,
     favorite_ids: set[str] | None = None,
     now: datetime | None = None,
-) -> dict[str, dict]:
+) -> dict[str, dict[str, Any]]:
     """Merge SPARQL result rows into one record per station.
 
     A station is kept when it lies within the radius (radius 0 disables the
@@ -154,7 +158,7 @@ def _parse_bindings(
     """
     favorites = favorite_ids or set()
     now = now or dt_util.utcnow()
-    stations: dict[str, dict] = {}
+    stations: dict[str, dict[str, Any]] = {}
     for b in bindings:
         station_id = _value(b, "id")
         if not station_id:
@@ -173,7 +177,7 @@ def _parse_bindings(
         water = urllib.parse.unquote(water_iri.rsplit("/", 1)[-1]) if water_iri else None
 
         danger_raw = _value(b, "danger")
-        row = {
+        row: dict[str, Any] = {
             "station_id": station_id,
             "name": _value(b, "name"),
             "water_body": water,
@@ -210,13 +214,13 @@ async def async_fetch_stations(
     lon: float,
     radius_km: float,
     favorite_ids: set[str] | None = None,
-) -> dict[str, dict]:
+) -> dict[str, dict[str, Any]]:
     session = async_get_clientsession(hass)
     async with session.post(
         LINDAS_QUERY_URL,
         data={"query": _SPARQL},
         headers={"Accept": "application/sparql-results+json"},
-        timeout=30,
+        timeout=ClientTimeout(total=30),
     ) as resp:
         resp.raise_for_status()
         payload = await resp.json()
@@ -229,8 +233,10 @@ async def async_fetch_stations(
 STATION_MISSING_AFTER = 6
 
 
-class SwissWatersCoordinator(DataUpdateCoordinator[dict]):
+class SwissWatersCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetches current FOEN hydrological data for stations within the radius."""
+
+    config_entry: ConfigEntry
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         super().__init__(
@@ -244,7 +250,7 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict]):
         # The readings of the last hours, for rising / steady / falling.
         self.trends = Trends()
 
-    async def _async_update_data(self) -> dict:
+    async def _async_update_data(self) -> dict[str, Any]:
         data = self.config_entry.data
         favorites = list(data.get(CONF_STATIONS, []))
         try:
@@ -275,7 +281,7 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict]):
         return {"stations": stations, "count": len(stations)}
 
 
-class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
+class SwissBathingCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """Fetches bathing water quality and lake bathing temperatures.
 
     Data: {"sites": {site_id: {...}}, "count": n}. Quality is a seasonal
@@ -285,6 +291,8 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
     within BATHING_TEMP_MAX_AGE, a basin of wiewarm.ch when its reading lies
     within WIEWARM_MAX_AGE.
     """
+
+    config_entry: ConfigEntry
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         super().__init__(
@@ -301,7 +309,7 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
         # stays (and turns unavailable) instead of vanishing when it pauses.
         self._basins: set[str] = set()
 
-    async def _async_basins(self, favorites: set[str]) -> dict[str, dict]:
+    async def _async_basins(self, favorites: set[str]) -> dict[str, dict[str, Any]]:
         """The basins of wiewarm.ch, when this entry asks for them.
 
         An outage of wiewarm.ch must not take the official data with it:
@@ -318,7 +326,7 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
             _LOGGER.debug("wiewarm.ch unavailable: %s", err)
             return {}
 
-    async def _async_update_data(self) -> dict:
+    async def _async_update_data(self) -> dict[str, Any]:
         from .bathing import async_fetch_assessment, async_fetch_temperatures
 
         data = self.config_entry.data
@@ -333,8 +341,8 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
         official = radius > 0 or any(
             not site_id.startswith(("wapo_", "wiewarm_")) for site_id in favorites
         )
-        all_sites: dict[str, dict] = {}
-        quality: dict[str, dict] = {}
+        all_sites: dict[str, dict[str, Any]] = {}
+        quality: dict[str, dict[str, Any]] = {}
         failure: tuple[str, str, Exception] | None = None
         if official:
             try:
@@ -385,7 +393,7 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
         # Records without usable coordinates never get here: async_fetch_sites
         # drops them while parsing, and the temperature stations carry fixed
         # coordinates from const.py.
-        sites: dict[str, dict] = {}
+        sites: dict[str, dict[str, Any]] = {}
         for site_id, site in all_sites.items():
             distance = haversine_km(lat, lon, site["latitude"], site["longitude"])
             in_radius = radius > 0 and distance <= radius
@@ -415,11 +423,11 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
         in_radius_basins = bool(data.get(CONF_WIEWARM)) and radius > 0
         for site_id, basin in basins.items():
             favorite = site_id in favorites
-            distance = None
+            away: float | None = None
             if basin["latitude"] is not None and basin["longitude"] is not None:
-                distance = haversine_km(lat, lon, basin["latitude"], basin["longitude"])
+                away = haversine_km(lat, lon, basin["latitude"], basin["longitude"])
             if not favorite:
-                if not in_radius_basins or distance is None or distance > radius:
+                if not in_radius_basins or away is None or away > radius:
                     continue
                 if site_id not in self._basins and not is_fresh(
                     basin["measurement_time"], WIEWARM_ACTIVE_AGE, now
@@ -428,7 +436,7 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict]):
             self._basins.add(site_id)
             sites[site_id] = {
                 **basin,
-                "distance_km": round(distance, 1) if distance is not None else None,
+                "distance_km": round(away, 1) if away is not None else None,
                 "fresh": is_fresh(basin["measurement_time"], WIEWARM_MAX_AGE, now),
             }
 
