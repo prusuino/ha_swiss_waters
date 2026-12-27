@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.14.0 — 2026-12-27
 
 - **New: warmer than usual?** Two sensors per station compare the water temperature and the discharge with what is usual for the time of the year: the mean of the last 30 complete years, for stations with at least ten years of data. *Water temperature vs. usual* gives the difference in °C, *Discharge vs. usual* the share in percent. They are on for a favorite station and created disabled for the stations of a radius overview.
 - For this the monthly means of each station are read once from the FOEN's data service (`data.bafu.admin.ch`), stored, and read again after three months.
