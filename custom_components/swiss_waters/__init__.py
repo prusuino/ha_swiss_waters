@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from .const import CONF_MODE, DOMAIN, MODE_BATHING_FAVORITE, MODE_BATHING_RADIUS, MODE_LAKE
 from .coordinator import SwissBathingCoordinator, SwissWatersCoordinator, trends_store
 from .lakes import SwissLakeCoordinator
+from .normals import async_remove_normals
 
 type SwissWatersConfigEntry = ConfigEntry[
     SwissWatersCoordinator | SwissBathingCoordinator | SwissLakeCoordinator
@@ -65,3 +66,5 @@ async def async_unload_entry(hass: HomeAssistant, entry: SwissWatersConfigEntry)
 async def async_remove_entry(hass: HomeAssistant, entry: SwissWatersConfigEntry) -> None:
     """Delete what the entry remembered (the readings behind the trends)."""
     await trends_store(hass, entry.entry_id).async_remove()
+    if not hass.config_entries.async_entries(DOMAIN):
+        await async_remove_normals(hass)

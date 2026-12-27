@@ -6,6 +6,9 @@ from typing import Any
 
 DOMAIN = "swiss_waters"
 
+# The FOEN's data interface: the monthly means behind "what is usual".
+FOEN_DATA_URL = "https://data.bafu.admin.ch/api"
+
 LINDAS_QUERY_URL = "https://lindas.admin.ch/query"
 HYDRO_DIMENSION = "https://environment.ld.admin.ch/foen/hydro/dimension/"
 HYDRO_STATION_SET = "https://environment.ld.admin.ch/foen/hydro/measuring-stations"

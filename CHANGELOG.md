@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **New: warmer than usual?** Two sensors per station compare the water temperature and the discharge with what is usual for the time of the year: the mean of the last 30 complete years, for stations with at least ten years of data. *Water temperature vs. usual* gives the difference in °C, *Discharge vs. usual* the share in percent. They are on for a favorite station and created disabled for the stations of a radius overview.
+- For this the monthly means of each station are read once from the FOEN's data service (`data.bafu.admin.ch`), stored, and read again after three months.
+
 ## 1.13.0 — 2026-12-25
 
 - **The trend survives a restart.** *Rising*, *steady* or *falling* is there again as soon as Home Assistant is back, instead of reading *unknown* for half an hour. The readings of the last three hours are stored when Home Assistant stops and deleted together with the entry; in between nothing is written to the disk. After a pause of more than about an hour, or a power cut, the trend is built afresh as before.

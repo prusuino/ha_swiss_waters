@@ -23,6 +23,7 @@ Want to know whether the Aare is warm enough for a swim, or keep an eye on the f
 - **About 230 federal measuring stations**: water level and discharge, water temperature at about 84 of them, every 10 minutes
 - **Flood danger at a glance**: the official danger level 1 to 5 per station
 - **Rising or falling**: a trend per station from the readings of the last hour
+- **Warmer than usual?** Water temperature and discharge against the mean of the last 30 years for the time of the year
 - **Bathing sites**: about 215 official sites with their water-quality class, plus the live temperature of two Lake Zurich stations
 - **How warm is the pool?** Outdoor and indoor pools, lake and river baths with the water temperature they report to wiewarm.ch, as a choice at setup
 - **86 lakes with a forecast**: calculated water temperature for the next four to five days, ice thickness and thermocline depth
@@ -51,6 +52,8 @@ This integration queries LINDAS for all stations within a configurable radius ar
 | `sensor.swiss_waters_<station>_discharge_<entry>` | Discharge (m³/s). Rivers only — lakes don't report discharge. |
 | `sensor.swiss_waters_<station>_danger_level_<entry>` | Official flood danger level (1–5), with the localized FOEN danger scale as an attribute. |
 | `sensor.swiss_waters_<station>_trend_<entry>` | Whether the water is `rising`, `steady` or `falling`: the newest water level against the one of about an hour before (the discharge at a station without a level). Attributes: `trend_text` in your language, `based_on`, `change_per_hour`, and the trend of each measure (`water_level`, `discharge`, `temperature`). The level, discharge and temperature sensors carry `trend` and `change_per_hour` as well. See [Trend](https://github.com/prusuino/ha_swiss_waters#trend). |
+| `sensor.swiss_waters_<station>_temperature_vs_usual_<entry>` | How many °C the water is warmer (or colder, negative) than usual for the time of the year. Attributes: `usual`, `current`, `period`. See [Against the usual](https://github.com/prusuino/ha_swiss_waters#against-the-usual). |
+| `sensor.swiss_waters_<station>_discharge_vs_usual_<entry>` | The discharge in percent of the usual one: 100 % is as usual, 50 % half of it. Same attributes. |
 | `geo_location.<station name>` — see [Addressing the map markers](https://github.com/prusuino/ha_swiss_waters#addressing-the-map-markers) | One map marker per station. State = distance from the entry's location (km; the home location for a favorite). The map label shows the current water temperature, refreshed on every update; the marker goes unavailable while the data source is unreachable, and its measured values are blank once the station's latest reading is older than the freshness limit (see [Notes](https://github.com/prusuino/ha_swiss_waters#notes)). Attributes: temperature, water level, discharge, danger level, water body, station ID, measurement time. |
 
 `<station>` is the FOEN station number, `<entry>` the last four characters of the config entry's id in lower case — it keeps the sensors of two entries apart when the same station is part of a favorite and of a radius overview. Home Assistant applies these ids when it registers an entity for the first time; sensors created by a version before 1.5.0 keep the id they already have. Each sensor carries the station ID, water body, measurement time, and distance from your configured location as attributes. Data is refreshed every 10 minutes — the same cadence as the source.
@@ -144,6 +147,15 @@ The FOEN feed carries only the latest reading of a station, so the integration k
 | Water temperature | 0.3 °C |
 
 The trend sensor of a station follows its water level, or its discharge when the station reports no level. Use the state in a normal state trigger, for example to be told when a river next to the house starts to rise.
+
+## Against the usual
+
+"The Aare is two degrees warmer than usual": for every station with a series of at least ten years, the current water temperature and discharge are compared with the long-term mean of the FOEN for the time of the year.
+
+- **What is usual.** The mean of each calendar month over the last 30 complete years (the attribute `period` names them), with a line drawn between the middles of two months, so the value does not jump on the first of a month.
+- **On for favorites, off for a radius.** For a favorite station both sensors are there right away. For the stations of a radius overview they are created disabled; enable the ones you want in their entity settings.
+- **What to make of it.** The usual value is a mean over whole months, day and night; a sunny afternoon is warmer than that also in a normal year. The discharge of a river is below its mean on most days, because a few floods lift the mean.
+- **Sparing.** The monthly means come with one request per station from the FOEN's data service (`data.bafu.admin.ch`), are stored, and read again after three months. If that service does not answer, everything else goes on.
 
 ## Automations
 
@@ -396,7 +408,7 @@ Bathing water quality comes from the FOEN's "Qualität der Badegewässer" cube o
 
 The lake values come from the **Alplakes** lake model of **Eawag** (Simstrat), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); the lake sensors credit it as "Data: Alplakes, Eawag (CC BY 4.0)". The service is rate limited and asks clients to name themselves, so the integration sends its name, version and repository address with these requests — nothing about you or your installation.
 
-Five hosts are contacted, all over HTTPS: `lindas.admin.ch` (hydrological data) and `environment.ld.admin.ch` (bathing water quality, only when an entry uses the official sites), both run by the Swiss federal administration, and `tecdottir.metaodi.ch`, a community-run API — not a federal service — that republishes the City of Zurich lake data. The fourth, `alplakes-api.eawag.ch`, is run by Eawag and contacted only when a lake is set up. The fifth, `www.wiewarm.ch`, is a community project and contacted only when an entry uses its baths. Every request consists of a fixed query, a station code or the key of a lake; the location and radius you configure are applied locally and never leave your Home Assistant instance.
+Six hosts are contacted, all over HTTPS: `lindas.admin.ch` (hydrological data) and `environment.ld.admin.ch` (bathing water quality, only when an entry uses the official sites), both run by the Swiss federal administration, and `tecdottir.metaodi.ch`, a community-run API — not a federal service — that republishes the City of Zurich lake data. The fourth, `alplakes-api.eawag.ch`, is run by Eawag and contacted only when a lake is set up. The fifth, `www.wiewarm.ch`, is a community project and contacted only when an entry uses its baths. The sixth, `data.bafu.admin.ch`, is the data service of the FOEN and gives the long-term monthly means of a station, once every three months. Every request consists of a fixed query, a station code or the key of a lake; the location and radius you configure are applied locally and never leave your Home Assistant instance.
 
 ## Disclaimer
 

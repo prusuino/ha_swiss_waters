@@ -27,6 +27,27 @@ def bathing(enable_custom_integrations):
 
 
 @pytest.fixture(autouse=True)
+def monthly_means():
+    """The monthly means of the FOEN: none unless a test puts some in, by station."""
+    from unittest.mock import patch
+
+    listed: dict[str, object] = {}
+
+    async def _read(self, station_id):
+        found = listed.get(station_id, {})
+        if isinstance(found, Exception):
+            raise found
+        return found
+
+    with (
+        patch("custom_components.swiss_waters.normals.Normals._async_read", autospec=True, side_effect=_read) as reads,
+        patch("custom_components.swiss_waters.normals.PAUSE_SECONDS", 0),
+    ):
+        listed["reads"] = reads
+        yield listed
+
+
+@pytest.fixture(autouse=True)
 def basins():
     """The basins of wiewarm.ch: none unless a test puts some in."""
     from unittest.mock import patch

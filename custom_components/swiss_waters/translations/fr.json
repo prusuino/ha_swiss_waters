@@ -233,6 +233,12 @@
       "trend": {
         "name": "Tendance"
       },
+      "temperature_vs_usual": {
+        "name": "Température de l'eau par rapport à l'habituel"
+      },
+      "discharge_vs_usual": {
+        "name": "Débit par rapport à l'habituel"
+      },
       "bathing_quality": {
         "name": "Qualité de l'eau de baignade (évaluation saisonnière)"
       },

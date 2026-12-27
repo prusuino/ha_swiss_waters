@@ -14,6 +14,7 @@ days-old value as if it were current.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import math
 import urllib.parse
@@ -31,6 +32,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .issues import IssueReporter
+from .normals import compare, get_normals
 from .trend import Trends
 from .const import (
     BATHING_TEMP_MAX_AGE,
@@ -261,6 +263,7 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         # The readings of the last hours, for rising / steady / falling.
         self.trends = Trends()
         self._trends_store = trends_store(hass, entry.entry_id)
+        self._normals_task: asyncio.Task[None] | None = None
 
     async def _async_setup(self) -> None:
         """Take back the readings of before the restart. Without them the
@@ -304,8 +307,35 @@ class SwissWatersCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             self.issues.clear("station_missing")
         self.trends.update(stations)
+        self._compare(stations)
+        self._start_normals(stations)
         self._trends_store.async_delay_save(self.trends.as_dict, TRENDS_SAVE_DELAY)
         return {"stations": stations, "count": len(stations)}
+
+
+    def _compare(self, stations: dict[str, dict[str, Any]]) -> None:
+        """Put what is usual for the season next to the readings."""
+        normals, now = get_normals(self.hass), dt_util.now()
+        for station_id, station in stations.items():
+            station["seasonal"] = compare(station, normals.of(station_id), now)
+
+    def _start_normals(self, stations: dict[str, dict[str, Any]]) -> None:
+        """Read the long-term means beside the live data, which never wait for them."""
+        if self._normals_task is None or self._normals_task.done():
+            self._normals_task = self.config_entry.async_create_background_task(
+                self.hass, self._async_read_normals(stations), f"{DOMAIN} long-term means"
+            )
+
+    async def _async_read_normals(self, stations: dict[str, dict[str, Any]]) -> None:
+        # Also without anything new: at a start the stored means are only known from here on.
+        fresh = await get_normals(self.hass).async_ensure(list(stations))
+        if not fresh and all(station.get("seasonal") for station in stations.values()):
+            return
+        # The stations of this refresh may not be the coordinator's data yet,
+        # or, with many to read, no longer.
+        self._compare(stations)
+        self._compare((self.data or {}).get("stations") or {})
+        self.async_update_listeners()
 
 
 class SwissBathingCoordinator(DataUpdateCoordinator[dict[str, Any]]):

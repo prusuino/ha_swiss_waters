@@ -39,6 +39,15 @@ NAMES = {
     "discharge": ("Abfluss", "Discharge", "Débit", "Portata"),
     "danger_level": ("Hochwasser-Gefahrenstufe", "Flood danger level", "Niveau de danger de crue", "Livello di pericolo di piena"),
     "trend": ("Tendenz", "Trend", "Tendance", "Tendenza"),
+    "temperature_vs_usual": (
+        "Wassertemperatur gegenüber üblich",
+        "Water temperature vs. usual",
+        "Température de l'eau par rapport à l'habituel",
+        "Temperatura dell'acqua rispetto al consueto",
+    ),
+    "discharge_vs_usual": (
+        "Abfluss gegenüber üblich", "Discharge vs. usual", "Débit par rapport à l'habituel", "Portata rispetto al consueto",
+    ),
     "bathing_quality": (
         "Badewasserqualität (Saisonbeurteilung)",
         "Bathing water quality (seasonal assessment)",
@@ -110,6 +119,8 @@ def test_the_icons_are_the_ones_the_code_set_before() -> None:
         "discharge": "mdi:water-pump",
         "danger_level": "mdi:home-flood",
         "trend": "mdi:trending-neutral",
+        "temperature_vs_usual": "mdi:thermometer-lines",
+        "discharge_vs_usual": "mdi:water-percent",
         "bathing_quality": "mdi:swim",
         "bathing_last_sample": "mdi:calendar-clock",
         "bathing_temperature": "mdi:pool-thermometer",

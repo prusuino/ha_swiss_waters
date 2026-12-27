@@ -67,7 +67,7 @@ _LOGGER = logging.getLogger(__name__)
 # Unique-id suffixes the sensor platform uses per station / per bathing site
 # (see sensor.py). Reconfigure uses them to tell the entities of stations
 # that stay selected from those that have to go.
-_STATION_MEASURES = ("temperature", "water_level", "discharge", "danger_level", "trend")
+_STATION_MEASURES = ("temperature", "water_level", "discharge", "danger_level", "trend", "temperature_vs_usual", "discharge_vs_usual")
 _BATHING_MEASURES = ("quality", "last_sample", "water_temperature")
 _LAKE_MEASURES = ("lake_temperature", "lake_temperature_tomorrow", "lake_ice", "lake_thermocline")
 

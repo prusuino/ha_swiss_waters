@@ -21,6 +21,12 @@
           "falling": "mdi:trending-down"
         }
       },
+      "temperature_vs_usual": {
+        "default": "mdi:thermometer-lines"
+      },
+      "discharge_vs_usual": {
+        "default": "mdi:water-percent"
+      },
       "bathing_quality": {
         "default": "mdi:swim"
       },

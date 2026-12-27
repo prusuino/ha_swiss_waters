@@ -233,6 +233,12 @@
       "trend": {
         "name": "Trend"
       },
+      "temperature_vs_usual": {
+        "name": "Water temperature vs. usual"
+      },
+      "discharge_vs_usual": {
+        "name": "Discharge vs. usual"
+      },
       "bathing_quality": {
         "name": "Bathing water quality (seasonal assessment)"
       },

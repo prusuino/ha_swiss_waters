@@ -31,7 +31,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import UnitOfLength, UnitOfTemperature
+from homeassistant.const import PERCENTAGE, UnitOfLength, UnitOfTemperature
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
 from homeassistant.helpers.typing import StateType
@@ -39,7 +39,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import slugify
 
 from .bathing import QUALITY_CLASSES
-from .const import ATTRIBUTION, BATHING_ATTRIBUTION, DOMAIN, LAKE_ATTRIBUTION, WIEWARM_ATTRIBUTION
+from .const import ATTRIBUTION, BATHING_ATTRIBUTION, CONF_STATIONS, DOMAIN, LAKE_ATTRIBUTION, WIEWARM_ATTRIBUTION
 from .coordinator import SwissWatersCoordinator
 from .device import bathing_device_info, entry_suffix, lake_device_info, station_device_info
 from .localization import bathing_quality_text, danger_scale, t
@@ -87,6 +87,12 @@ def _new_station_entities(
         if key not in known and (station.get("water_level") is not None or station.get("discharge") is not None):
             known.add(key)
             entities.append(SwissWatersTrendSensor(hass, coordinator, entry, station))
+        # Against the usual of the season, where the station has a long enough series.
+        for measure_key in station.get("seasonal") or {}:
+            key = (station["station_id"], f"{measure_key}_vs_usual")
+            if key not in known and station.get(measure_key) is not None:
+                known.add(key)
+                entities.append(SwissWatersSeasonalSensor(hass, coordinator, entry, station, measure_key))
     return entities
 
 
@@ -291,6 +297,58 @@ class SwissWatersTrendSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEn
             "discharge": (trends.get("discharge") or {}).get("trend"),
             "temperature": (trends.get("temperature") or {}).get("trend"),
             "measurement_time": station.get("measurement_time"),
+        }
+
+
+class SwissWatersSeasonalSensor(CoordinatorEntity[SwissWatersCoordinator], SensorEntity):
+    """The reading against what is usual for the season: how many degrees
+    warmer or colder, or the discharge in percent of the usual one (see
+    normals.py). On for a favorite station, off at first for those of a radius."""
+
+    _attr_has_entity_name = True
+    _attr_attribution = ATTRIBUTION
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(
+        self, hass: HomeAssistant, coordinator: SwissWatersCoordinator, entry: ConfigEntry, station: dict[str, Any], measure: str
+    ) -> None:
+        super().__init__(coordinator)
+        self._station_id = station["station_id"]
+        self._measure = measure
+        self._attr_translation_key = f"{measure}_vs_usual"
+        self._attr_unique_id = f"{entry.entry_id}_{self._station_id}_{measure}_vs_usual"
+        self.entity_id = f"sensor.swiss_waters_{self._station_id}_{measure}_vs_usual_{entry_suffix(entry)}"
+        self._attr_device_info = station_device_info(hass, entry, station)
+        # A difference: without a device class, so that nobody converts it like a temperature.
+        self._attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS if measure == "temperature" else PERCENTAGE
+        self._attr_suggested_display_precision = 1 if measure == "temperature" else 0
+        self._attr_entity_registry_enabled_default = self._station_id in (entry.data.get(CONF_STATIONS) or [])
+
+    def _station(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self.coordinator.data or {}).get("stations", {}).get(self._station_id, {})
+        return result
+
+    def _seasonal(self) -> dict[str, Any]:
+        result: dict[str, Any] = (self._station().get("seasonal") or {}).get(self._measure) or {}
+        return result
+
+    @property
+    def available(self) -> bool:
+        return super().available and bool(self._station().get("fresh", False)) and bool(self._seasonal())
+
+    @property
+    def native_value(self) -> StateType:
+        result: StateType = self._seasonal().get("value")
+        return result
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        seasonal = self._seasonal()
+        return {
+            "station_id": self._station_id,
+            "usual": seasonal.get("usual"),
+            "current": self._station().get(self._measure),
+            "period": seasonal.get("period"),
         }
 
 
