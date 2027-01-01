@@ -148,3 +148,13 @@ async def test_a_favourite_site_that_is_gone_raises_a_repair(hass: HomeAssistant
     freezer.tick(timedelta(hours=25))
     await refresh(hass, entry)
     assert ir.async_get(hass).async_get_issue(DOMAIN, f"site_missing_{entry.entry_id}") is None
+
+
+async def test_the_lake_stations_are_only_asked_when_the_entry_needs_one(hass: HomeAssistant, bathing: Bathing) -> None:
+    bathing.temperatures = {"tiefenbrunnen": lake_station(), "mythenquai": lake_station("mythenquai", name="Zürichsee Mythenquai")}
+    await setup_bathing(hass, radius=10)  # Bern: both stations are far outside the radius
+    assert bathing.temperature_calls == []
+    await setup_bathing(hass, radius=0, favorites=["CH1", "wapo_mythenquai"], unique_id="favourite")
+    assert bathing.temperature_calls == [{"mythenquai"}]
+    await setup_bathing(hass, radius=150, unique_id="wide")
+    assert bathing.temperature_calls[-1] == {"tiefenbrunnen", "mythenquai"}

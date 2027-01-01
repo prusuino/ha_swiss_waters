@@ -3,8 +3,9 @@ automations while the faked feed changes, plus the diagnostics download."""
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, State
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_mock_service
 
@@ -80,6 +81,23 @@ async def test_flood_danger_level_reached(hass: HomeAssistant, source: Source) -
     await _play(hass, source, entry, danger_level=None)
     await _play(hass, source, entry, danger_level=None)
     assert len(calls) == 2
+
+
+async def test_a_rise_across_a_gap_fires_when_the_core_asks_twice(hass: HomeAssistant, source: Source) -> None:
+    """With the "all" behavior or a duration the core reads the same state again."""
+    entry = await setup_stations(hass)
+    danger = sensor_id(hass, entry, "2135", "danger_level")
+    level = trigger.TRIGGERS["flood_danger_level_reached"](
+        hass, SimpleNamespace(target={"entity_id": [danger]}, options={"minimum_level": 3, "behavior": "all"}))
+    low, gap, high = State(danger, "1"), State(danger, "unavailable"), State(danger, "3")
+    assert level.is_valid_state(low, None) is False
+    assert level.is_valid_state(high, None) and level.is_valid_state(high, None)
+    assert level.is_valid_transition(gap, high) is True
+    assert level._previous_level[danger] == 1
+    # another reading of the same level moves on: already above before the next gap
+    again = State(danger, "3")
+    assert level.is_valid_state(again, None)
+    assert level.is_valid_transition(gap, again) is False
 
 
 async def test_threshold_triggers(hass: HomeAssistant, source: Source) -> None:

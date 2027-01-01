@@ -106,11 +106,13 @@ else:
         def __init__(self, hass: HomeAssistant, config: TriggerConfig) -> None:
             super().__init__(hass, config)
             self._minimum = int(self._options.get(CONF_MINIMUM_LEVEL) or DEFAULT_MINIMUM_LEVEL)
-            # Per entity: the level of the newest reading and the one before
-            # it. The core asks is_valid_state for every reading with a
-            # value (also the ones below the minimum) and only then
-            # is_valid_transition, so the levels are remembered there.
-            self._last_level: dict[str, int] = {}
+            # Per entity: the newest reading with a level and the level of
+            # the one before it. The core asks is_valid_state for every
+            # reading with a value (also the ones below the minimum) and
+            # only then is_valid_transition, so the levels are remembered
+            # there. It may ask more than once for the same reading (pending
+            # durations, the "all" behavior); only another one moves on.
+            self._last_state: dict[str, State] = {}
             self._previous_level: dict[str, int | None] = {}
 
         def entity_filter(self, entities: set[str]) -> set[str]:
@@ -128,8 +130,10 @@ else:
             if level is None:
                 report_not_triggered("level_not_numeric", entity_id=state.entity_id)
                 return False
-            self._previous_level[state.entity_id] = self._last_level.get(state.entity_id)
-            self._last_level[state.entity_id] = level
+            last = self._last_state.get(state.entity_id)
+            if state is not last:
+                self._previous_level[state.entity_id] = _level(last) if last is not None else None
+                self._last_state[state.entity_id] = state
             return level >= self._minimum
 
     class _WaterTemperatureCrossed(

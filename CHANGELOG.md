@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.14.1 — 2027-01-01
+
+- **Fixed: the flood trigger could miss a rise across an outage.** With the behaviour *all* or a duration, a danger level that went from 1 to 3 while the station was unavailable in between did not fire.
+- **Fixed: bathing sensors unavailable through one lake station.** An unexpected answer of the source for the live temperatures of Lake Zurich took every bathing sensor of the entry with it. Such an answer now only costs that temperature, and the source is asked only by entries that show one of its stations.
+
 ## 1.14.0 — 2026-12-27
 
 - **New: warmer than usual?** Two sensors per station compare the water temperature and the discharge with what is usual for the time of the year: the mean of the last 30 complete years, for stations with at least ten years of data. *Water temperature vs. usual* gives the difference in °C, *Discharge vs. usual* the share in percent. They are on for a favorite station and created disabled for the stations of a radius overview.

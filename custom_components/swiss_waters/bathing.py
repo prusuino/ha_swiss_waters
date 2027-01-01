@@ -24,6 +24,7 @@ import asyncio
 import logging
 import math
 import statistics
+from collections.abc import Collection
 from datetime import date
 from typing import Any
 
@@ -238,11 +239,52 @@ async def async_fetch_assessment(
         return sites, quality, cube
 
 
-async def async_fetch_temperatures(hass: HomeAssistant) -> dict[str, dict[str, Any]]:
-    """Current bathing water temperature of the Zurich lake stations."""
+def _reading(payload: Any) -> dict[str, Any] | None:
+    """The newest reading in one station's answer, None without a water temperature.
+
+    Raises AttributeError, TypeError, KeyError or IndexError when the answer
+    is not shaped as expected; the caller treats that like an outage.
+    """
+    records = payload.get("result") or []
+    if not records:
+        return None
+    values = records[0].get("values") or {}
+
+    def _val(key: str) -> Any:
+        entry = values.get(key)
+        return entry.get("value") if isinstance(entry, dict) else None
+
+    def _number(key: str) -> float | None:
+        value = _val(key)
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            return None
+        return float(value)
+
+    water = _number("water_temperature")
+    if water is None:
+        return None
+    measured = _val("timestamp_cet")
+    return {
+        "water_temperature": water,
+        "air_temperature": _number("air_temperature"),
+        "measurement_time": measured if isinstance(measured, str) else None,
+    }
+
+
+async def async_fetch_temperatures(
+    hass: HomeAssistant, codes: Collection[str] | None = None
+) -> dict[str, dict[str, Any]]:
+    """Current bathing water temperature of the Zurich lake stations.
+
+    ``codes`` limits the requests to these stations (None reads all of them).
+    This source is optional: whatever a station answers, the worst outcome
+    is that it has no temperature.
+    """
     session = async_get_clientsession(hass)
     result: dict[str, dict[str, Any]] = {}
     for code, station in BATHING_TEMP_STATIONS.items():
+        if codes is not None and code not in codes:
+            continue
         try:
             async with session.get(
                 BATHING_TEMP_URL.format(station=code),
@@ -251,27 +293,11 @@ async def async_fetch_temperatures(hass: HomeAssistant) -> dict[str, dict[str, A
             ) as resp:
                 resp.raise_for_status()
                 payload = await resp.json(content_type=None)
-        except Exception as err:  # noqa: BLE001 - a station outage must not fail the update
+            reading = _reading(payload)
+        except Exception as err:  # noqa: BLE001 - a station outage or an odd answer must not fail the update
             _LOGGER.debug("Zurich lake station %s unavailable: %s", code, err)
             continue
-        records = payload.get("result") or []
-        if not records:
+        if reading is None:
             continue
-        values = records[0].get("values") or {}
-
-        def _val(key: str) -> float | None:
-            entry = values.get(key) or {}
-            value = entry.get("value")
-            return float(value) if isinstance(value, (int, float)) else None
-
-        water = _val("water_temperature")
-        if water is None:
-            continue
-        result[code] = {
-            **station,
-            "site_id": f"wapo_{code}",
-            "water_temperature": water,
-            "air_temperature": _val("air_temperature"),
-            "measurement_time": (values.get("timestamp_cet") or {}).get("value"),
-        }
+        result[code] = {**station, "site_id": f"wapo_{code}", **reading}
     return result

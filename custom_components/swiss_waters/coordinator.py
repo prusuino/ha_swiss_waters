@@ -36,6 +36,7 @@ from .normals import compare, get_normals
 from .trend import Trends
 from .const import (
     BATHING_TEMP_MAX_AGE,
+    BATHING_TEMP_STATIONS,
     BATHING_UPDATE_INTERVAL_MINUTES,
     CONF_BATHING_SITES,
     CONF_LATITUDE,
@@ -413,8 +414,15 @@ class SwissBathingCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         else:
             self.issues.clear("unreachable")
         # Live lake temperatures are added when they fall inside the radius
-        # or were picked as favourites.
-        temperatures = await async_fetch_temperatures(self.hass)
+        # or were picked as favourites; the stations sit at fixed places, so
+        # only the ones this entry shows are asked at all.
+        lake_stations = {
+            code
+            for code, station in BATHING_TEMP_STATIONS.items()
+            if f"wapo_{code}" in favorites
+            or (radius > 0 and haversine_km(lat, lon, station["latitude"], station["longitude"]) <= radius)
+        }
+        temperatures = await async_fetch_temperatures(self.hass, lake_stations) if lake_stations else {}
         # A favorite site that is no longer in the FOEN list (the lake
         # stations are fixed and never missing from the list itself).
         basins = await self._async_basins(favorites)

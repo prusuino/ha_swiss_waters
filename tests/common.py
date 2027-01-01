@@ -104,6 +104,7 @@ class Bathing:
         self.site_calls = 0
         self.cube_calls = 0
         self.quality_calls: list[str] = []
+        self.temperature_calls: list[set[str] | None] = []
 
     async def _sites(self, hass):
         self.site_calls += 1
@@ -119,7 +120,8 @@ class Bathing:
         self.quality_calls.append(cube)
         return {k: dict(v) for k, v in self.quality.items()}
 
-    async def _temperatures(self, hass):
+    async def _temperatures(self, hass, codes=None):
+        self.temperature_calls.append(None if codes is None else set(codes))
         return {k: dict(v) for k, v in self.temperatures.items()}
 
     def patches(self):
